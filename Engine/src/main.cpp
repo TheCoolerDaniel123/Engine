@@ -5,7 +5,7 @@ int main()
 {
     try
     {
-        Application app(Application::Config{1280, 720, "Engine"});
+        Application app({.width = 1280, .height = 720, .title = "Engine"});
         app.Run();
     }
     catch (const std::exception& e)

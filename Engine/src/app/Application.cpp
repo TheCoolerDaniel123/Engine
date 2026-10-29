@@ -1,6 +1,17 @@
 #include "Application.h"
+#include "core\Log.h"
 
 #include <stdexcept>
+#include <format>
+
+namespace
+{
+	std::string_view GlString(GLenum name)
+	{
+		const auto* s = glGetString(name);
+		return s ? reinterpret_cast<const char*>(s) : "unknown";
+	}
+}
 
 Application::Application(const Config& cfg)
 	: window(cfg.width, cfg.height, cfg.title, cfg.fullscreen)//,
@@ -10,6 +21,12 @@ Application::Application(const Config& cfg)
 	if (glewInit() != GLEW_OK) throw std::runtime_error("glewInit failed");
 	
 	glViewport(0, 0, window.FramebufferWidth(), window.FrameburrerHeight());
+
+	std::string_view gl = GlString(GL_VERSION);
+	std::string_view ren = GlString(GL_RENDERER);
+	std::string_view glsl = GlString(GL_SHADING_LANGUAGE_VERSION);
+
+	Log::Message(std::format("GL: {}; Renderer: {}; GLSL: {}", gl, ren, glsl), Log::LOG_INIT);
 }
 
 void Application::Run()
