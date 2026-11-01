@@ -11,16 +11,16 @@ class Window
 		Window(unsigned int width, unsigned int height, std::string title = "window", bool fullscreen = false, bool currentContext = true);
 		~Window() { glfwDestroyWindow(window); }
 
-		void EnableCursorInputMode() { glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED); }
-
 		int Width() const { return width; }
 		int Height() const { return height; }
 
 		int FramebufferWidth() const { return framebufferWidth; }
-		int FrameburrerHeight() const { return framebufferHeight; }
+		int FramebufferHeight() const { return framebufferHeight; }
 
 		void SwapBuffers() { glfwSwapBuffers(window); }
+		void Close() { glfwSetWindowShouldClose(window, GLFW_TRUE); }
 		bool Closing() const { return glfwWindowShouldClose(window); }
+		GLFWwindow* Handle() const { return window; }
 
 		Window(const Window&) = delete;
 		Window& operator=(const Window&) = delete;

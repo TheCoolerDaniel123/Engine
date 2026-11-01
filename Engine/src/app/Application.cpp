@@ -14,13 +14,12 @@ namespace
 }
 
 Application::Application(const Config& cfg)
-	: window(cfg.width, cfg.height, cfg.title, cfg.fullscreen)//,
-	//: scenes(...)
+	: window(cfg.width, cfg.height, cfg.title, cfg.fullscreen), input(window)
 {
 	glewExperimental = GL_TRUE;
 	if (glewInit() != GLEW_OK) throw std::runtime_error("glewInit failed");
 	
-	glViewport(0, 0, window.FramebufferWidth(), window.FrameburrerHeight());
+	glViewport(0, 0, window.FramebufferWidth(), window.FramebufferHeight());
 
 	std::string_view gl = GlString(GL_VERSION);
 	std::string_view ren = GlString(GL_RENDERER);
@@ -38,18 +37,29 @@ void Application::Run()
 	{
 		//timer.NewFrame();
 		const float dt = 0.1f;//timer.GetDeltaTime();
-		//input.PollEvents()
+		input.PollEvents();
 
 		ProcessInput();
 		Update(dt);
 		Render();
 
+
+		input.EndFrame();
 		window.SwapBuffers();
 	}
 }
 
-void Application::ProcessInput() {}
-void Application::Update(float dt) { /*scene.Update(dt, input);*/ }
+void Application::ProcessInput()
+{
+	if (input.KeyPressed(GLFW_KEY_SPACE))
+		Log::Message("Space pressed", Log::LOG_DEBUG);
+	if (input.KeyPressed(GLFW_KEY_ESCAPE))
+		glfwSetWindowShouldClose(window.Handle(), GLFW_TRUE);
+}
+void Application::Update(float dt)
+{
+	
+}
 void Application::Render()
 { 
 	glClearColor(0.25f, 0.5f, 0.3f, 1.0f);

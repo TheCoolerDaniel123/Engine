@@ -133,6 +133,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="src\input\InputHandler.cpp" />
     <ClCompile Include="src\core\Log.cpp" />
     <ClCompile Include="src\app\Application.cpp" />
     <ClCompile Include="src\main.cpp" />
@@ -142,6 +143,7 @@
     <None Include="packages.config" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="src\input\InputHandler.h" />
     <ClInclude Include="src\core\Log.h" />
     <ClInclude Include="src\core\GlfwContext.h" />
     <ClInclude Include="src\app\Application.h" />
