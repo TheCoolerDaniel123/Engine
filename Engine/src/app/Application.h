@@ -4,7 +4,8 @@
 
 #include "core/GlfwContext.h"
 #include "core/Window.h"
-#include "input/InputHandler.h"/*
+#include "input/InputHandler.h"
+#include "core/Clock.h"/*
 #include "scene/Scene.h"
 //*/
 
@@ -25,6 +26,7 @@ class Application
         GlfwContext glfw; //init while constructed
         Window window;
         InputHandler input;
+        Clock clock;
         //std::vector<std::unique_ptr<Scene>> scenes;
         //Scene scene;
         //Timer timer;

@@ -143,6 +143,8 @@
     <None Include="packages.config" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="src\core\Clock.h" />
+    <ClInclude Include="src\core\CountdownTimer.h" />
     <ClInclude Include="src\input\InputHandler.h" />
     <ClInclude Include="src\core\Log.h" />
     <ClInclude Include="src\core\GlfwContext.h" />

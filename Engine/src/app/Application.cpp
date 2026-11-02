@@ -30,19 +30,16 @@ Application::Application(const Config& cfg)
 
 void Application::Run()
 {
-	//timer.Start();
-	
-
 	while (!window.Closing())
 	{
-		//timer.NewFrame();
-		const float dt = 0.1f;//timer.GetDeltaTime();
+		const float realDt = clock.NewFrame();
+		const float scaledDt = clock.ScaledDelta();
+
 		input.PollEvents();
 
 		ProcessInput();
-		Update(dt);
+		Update(scaledDt);
 		Render();
-
 
 		input.EndFrame();
 		window.SwapBuffers();
