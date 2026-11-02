@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstddef>
+#include <functional>
 
 #include <glm/vec2.hpp> 
 #include <GLFW/glfw3.h>
@@ -16,6 +17,9 @@ class InputHandler
 
 		InputHandler(const InputHandler&) = delete;
 		InputHandler& operator=(const InputHandler&) = delete;
+
+		using ResizeHandler = std::function<void(int width, int height)>;
+		void SetResizeHandler(ResizeHandler handler) { onResize = std::move(handler); }
 
 		void PollEvents() { glfwPollEvents(); }   
 		void EndFrame();  
@@ -54,10 +58,9 @@ class InputHandler
 			void EndFrame() { pressed.fill(false); released.fill(false); }
 		};
 
-		static InputHandler* Self(GLFWwindow* w)
-		{
-			return static_cast<InputHandler*>(glfwGetWindowUserPointer(w));
-		}
+		static InputHandler* Self(GLFWwindow* w) { return static_cast<InputHandler*>(glfwGetWindowUserPointer(w)); }
+
+		static void FramebufferSizeCallback(GLFWwindow* w, int width, int height);
 
 		static void KeyCallback(GLFWwindow* w, int key, int scancode, int action, int mods);
 		static void MouseButtonCallback(GLFWwindow* w, int button, int action, int mods);
@@ -75,4 +78,8 @@ class InputHandler
 		glm::vec2 mouseDelta{ 0.f };
 		glm::vec2 scroll{ 0.f };
 		bool firstMouse = true;
+
+		//Lives here because GLFW allows only one window user pointer, and InputHandler owns it.
+		//Consider moving to Window if more window events appear.
+		ResizeHandler onResize;
 };

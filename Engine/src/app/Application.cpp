@@ -19,6 +19,15 @@ Application::Application(const Config& cfg)
 	glewExperimental = GL_TRUE;
 	if (glewInit() != GLEW_OK) throw std::runtime_error("glewInit failed");
 	
+	//TODO: window refresh callback for live resize (render during drag)
+	input.SetResizeHandler(
+		[this](int w, int h)
+		{
+			Log::Message(std::format("Resize {}x{}", w, h), Log::LOG_DEBUG);
+			if (w == 0 || h == 0) return;
+			glViewport(0, 0, w, h);
+		});
+
 	glViewport(0, 0, window.FramebufferWidth(), window.FramebufferHeight());
 
 	std::string_view gl = GlString(GL_VERSION);

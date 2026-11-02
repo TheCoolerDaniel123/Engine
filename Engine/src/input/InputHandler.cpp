@@ -8,6 +8,7 @@ InputHandler::InputHandler(Window& win) : window(win)
 	glfwSetMouseButtonCallback(window.Handle(), MouseButtonCallback);
 	glfwSetCursorPosCallback(window.Handle(), CursorCallback);
 	glfwSetScrollCallback(window.Handle(), ScrollCallback);
+	glfwSetFramebufferSizeCallback(window.Handle(), FramebufferSizeCallback);
 }
 
 InputHandler::~InputHandler()
@@ -17,6 +18,7 @@ InputHandler::~InputHandler()
 	glfwSetCursorPosCallback(window.Handle(), nullptr);
 	glfwSetScrollCallback(window.Handle(), nullptr);
 	glfwSetWindowUserPointer(window.Handle(), nullptr);
+	glfwSetFramebufferSizeCallback(window.Handle(), nullptr);
 }
 
 void InputHandler::SetCursorCaptured(bool captured)
@@ -70,4 +72,11 @@ void InputHandler::ScrollCallback(GLFWwindow* w, double dx, double dy)
 		self->scroll.x += static_cast<float>(dx);
 		self->scroll.y += static_cast<float>(dy);
 	}
+}
+
+void InputHandler::FramebufferSizeCallback(GLFWwindow* w, int width, int height)
+{
+	auto* self = Self(w);
+	if (self && self->onResize)
+		self->onResize(width, height);
 }
