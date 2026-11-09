@@ -21,9 +21,13 @@ class InputHandler
 		using ResizeHandler = std::function<void(int width, int height)>;
 		void SetResizeHandler(ResizeHandler handler) { onResize = std::move(handler); }
 
-		void PollEvents() { glfwPollEvents(); }   
+		void PollEvents() { glfwPollEvents(); }  
+
 		void EndFrame();  
+
 		void SetCursorCaptured(bool captured);
+		bool CursorCaptured() const { return captured; }
+		void ToggleCursorCaptured() { SetCursorCaptured(!captured); }
 
 		//keyboard
 		bool KeyDown(int key) const { return keys.Valid(key) && keys.down[key]; }
@@ -77,7 +81,9 @@ class InputHandler
 		glm::vec2 mousePos{ 0.f };
 		glm::vec2 mouseDelta{ 0.f };
 		glm::vec2 scroll{ 0.f };
+
 		bool firstMouse = true;
+		bool captured = false;
 
 		//Lives here because GLFW allows only one window user pointer, and InputHandler owns it.
 		//Consider moving to Window if more window events appear.

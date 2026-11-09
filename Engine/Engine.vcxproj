@@ -133,6 +133,8 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="src\scene\Scene.cpp" />
+    <ClCompile Include="src\camera\Camera.cpp" />
     <ClCompile Include="src\input\InputHandler.cpp" />
     <ClCompile Include="src\core\Log.cpp" />
     <ClCompile Include="src\app\Application.cpp" />
@@ -143,6 +145,10 @@
     <None Include="packages.config" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="src\scene\Scene.h" />
+    <ClInclude Include="src\camera\Camera.h" />
+    <ClInclude Include="src\camera\FollowCameraController.h" />
+    <ClInclude Include="src\camera\FreeCameraController.h" />
     <ClInclude Include="src\core\Clock.h" />
     <ClInclude Include="src\core\CountdownTimer.h" />
     <ClInclude Include="src\input\InputHandler.h" />

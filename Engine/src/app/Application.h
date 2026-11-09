@@ -1,13 +1,13 @@
 #pragma once
 
 #include <string>
+#include <memory>
 
 #include "core/GlfwContext.h"
 #include "core/Window.h"
 #include "input/InputHandler.h"
-#include "core/Clock.h"/*
+#include "core/Clock.h"
 #include "scene/Scene.h"
-//*/
 
 class Application
 {
@@ -26,8 +26,6 @@ class Application
         GlfwContext glfw; //init while constructed
         Window window;
         InputHandler input;
+        std::unique_ptr<Scene> scene;
         Clock clock;
-        //std::vector<std::unique_ptr<Scene>> scenes;
-        //Scene scene;
-        //Timer timer;
 };

@@ -21,8 +21,9 @@ InputHandler::~InputHandler()
 	glfwSetFramebufferSizeCallback(window.Handle(), nullptr);
 }
 
-void InputHandler::SetCursorCaptured(bool captured)
+void InputHandler::SetCursorCaptured(bool value)
 {
+	captured = value;
 	glfwSetInputMode(window.Handle(), GLFW_CURSOR,
 		captured ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
 	ResetMouse();
@@ -60,9 +61,14 @@ void InputHandler::CursorCallback(GLFWwindow* w, double x, double y)
 		self->firstMouse = false;
 	}
 
-	self->mouseDelta.x += pos.x - self->mousePos.x;
-	self->mouseDelta.y += self->mousePos.y - pos.y; //reversed due to coord system
-	self->mousePos = pos;
+	const glm::vec2 prev = self->mousePos;   
+	self->mousePos = pos;                   
+
+	if (self->captured)                     
+	{
+		self->mouseDelta.x += pos.x - prev.x;
+		self->mouseDelta.y += prev.y - pos.y; //reversed due to coord system
+	}
 }
 
 void InputHandler::ScrollCallback(GLFWwindow* w, double dx, double dy)
