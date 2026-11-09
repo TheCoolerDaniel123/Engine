@@ -133,6 +133,8 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="src\graphics\ShaderLibrary.cpp" />
+    <ClCompile Include="src\graphics\ShaderProgram.cpp" />
     <ClCompile Include="src\scene\Scene.cpp" />
     <ClCompile Include="src\camera\Camera.cpp" />
     <ClCompile Include="src\input\InputHandler.cpp" />
@@ -142,9 +144,14 @@
     <ClCompile Include="src\core\Window.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="assets\shaders\test\simple\fr.glsl" />
+    <None Include="assets\shaders\test\simple\vr.glsl" />
     <None Include="packages.config" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="src\graphics\ShaderLibrary.h" />
+    <ClInclude Include="src\graphics\ShaderNames.h" />
+    <ClInclude Include="src\graphics\ShaderProgram.h" />
     <ClInclude Include="src\scene\Scene.h" />
     <ClInclude Include="src\camera\Camera.h" />
     <ClInclude Include="src\camera\FollowCameraController.h" />

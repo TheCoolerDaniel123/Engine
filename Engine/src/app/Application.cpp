@@ -13,11 +13,17 @@ namespace
 	}
 }
 
-Application::Application(const Config& cfg)
-	: window(cfg.width, cfg.height, cfg.title, cfg.fullscreen), input(window)
+Application::Application(const Config& cfg):
+	window(cfg.width, cfg.height, cfg.title, cfg.fullscreen),
+	input(window),
+	shaders(cfg.assetsPath / "shaders")
 {
 	glewExperimental = GL_TRUE;
 	if (glewInit() != GLEW_OK) throw std::runtime_error("glewInit failed");
+
+	glEnable(GL_DEPTH_TEST);
+
+	shaders.Load("simple", { "test/simple/vr.glsl", "test/simple/fr.glsl" });
 	
 	//TODO: window refresh callback for live resize (render during drag)
 	input.SetResizeHandler(
@@ -29,7 +35,7 @@ Application::Application(const Config& cfg)
 		});
 
 	glViewport(0, 0, window.FramebufferWidth(), window.FramebufferHeight());
-	scene = std::make_unique<Scene>(window.FramebufferWidth(), window.FramebufferHeight());
+	scene = std::make_unique<Scene>(shaders, window.FramebufferWidth(), window.FramebufferHeight());
 	input.SetCursorCaptured(true);
 
 	std::string_view gl = GlString(GL_VERSION);

@@ -2,17 +2,25 @@
 
 #include <string>
 #include <memory>
+#include <filesystem>
 
 #include "core/GlfwContext.h"
 #include "core/Window.h"
 #include "input/InputHandler.h"
 #include "core/Clock.h"
+#include "graphics/ShaderLibrary.h"
 #include "scene/Scene.h"
 
 class Application
 {
     public:
-        struct Config { unsigned width, height; std::string title; bool fullscreen = false; };
+        struct Config
+        {
+            unsigned width, height;
+            std::string title;
+            bool fullscreen = false;
+            std::filesystem::path assetsPath = "assets";
+        };
 
         explicit Application(const Config& cfg);
         void Run();
@@ -26,6 +34,7 @@ class Application
         GlfwContext glfw; //init while constructed
         Window window;
         InputHandler input;
+        ShaderLibrary shaders;
         std::unique_ptr<Scene> scene;
         Clock clock;
 };
