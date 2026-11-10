@@ -104,7 +104,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions);GLFW_INCLUDE_NONE</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(ProjectDir)src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;%(AdditionalIncludeDirectories);$(ProjectDir)third_party</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
     <Link>
@@ -121,7 +121,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions);GLFW_INCLUDE_NONE</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(ProjectDir)src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;%(AdditionalIncludeDirectories);$(ProjectDir)third_party</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
     <Link>
@@ -135,6 +135,7 @@
   <ItemGroup>
     <ClCompile Include="src\graphics\ShaderLibrary.cpp" />
     <ClCompile Include="src\graphics\ShaderProgram.cpp" />
+    <ClCompile Include="src\graphics\StbImage.cpp" />
     <ClCompile Include="src\scene\Scene.cpp" />
     <ClCompile Include="src\camera\Camera.cpp" />
     <ClCompile Include="src\input\InputHandler.cpp" />
@@ -142,11 +143,14 @@
     <ClCompile Include="src\app\Application.cpp" />
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\core\Window.cpp" />
+    <ClCompile Include="src\graphics\Texture.cpp" />
+    <ClCompile Include="src\graphics\TextureLibrary.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="assets\shaders\test\simple\fr.glsl" />
     <None Include="assets\shaders\test\simple\vr.glsl" />
     <None Include="packages.config" />
+    <None Include="third_party\stb\LICENSE" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\graphics\ShaderLibrary.h" />
@@ -163,6 +167,12 @@
     <ClInclude Include="src\core\GlfwContext.h" />
     <ClInclude Include="src\app\Application.h" />
     <ClInclude Include="src\core\Window.h" />
+    <ClInclude Include="src\graphics\Texture.h" />
+    <ClInclude Include="src\graphics\TextureLibrary.h" />
+    <ClInclude Include="third_party\stb\stb_image.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="assets\textures\wall.jpg" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

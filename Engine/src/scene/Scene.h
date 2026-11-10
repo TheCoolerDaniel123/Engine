@@ -1,6 +1,7 @@
 #pragma once
 
 #include <GL/glew.h>
+#include <memory>
 
 #include "input/InputHandler.h"
 #include "camera/Camera.h"
@@ -8,11 +9,13 @@
 
 class ShaderLibrary;
 class ShaderProgram;
+class TextureLibrary;
+class Texture;
 
 class Scene
 {
 	public:
-		Scene(ShaderLibrary& shaders, int framebufferWidth, int framebufferHeight);
+		Scene(ShaderLibrary& shaders, TextureLibrary& textures, int framebufferWidth, int framebufferHeight);
 		~Scene();
 
 		Scene(const Scene&) = delete;
@@ -29,6 +32,8 @@ class Scene
 		FreeCameraController freeCtrl;
 		Camera* activeCamera = &freeCamera;  
 
-		ShaderProgram& simple;   // TODO: replace with Mesh/Renderer
+		ShaderProgram& simple; //TODO: replace with Mesh/Renderer
+		std::shared_ptr<Texture> testTexture; //TODO: move into Mesh/Material
+
 		GLuint triangleVao = 0, triangleVbo = 0;
 };

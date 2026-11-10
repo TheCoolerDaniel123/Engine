@@ -9,6 +9,7 @@
 #include "input/InputHandler.h"
 #include "core/Clock.h"
 #include "graphics/ShaderLibrary.h"
+#include "graphics/TextureLibrary.h"
 #include "scene/Scene.h"
 
 class Application
@@ -35,6 +36,7 @@ class Application
         Window window;
         InputHandler input;
         ShaderLibrary shaders;
+        TextureLibrary textures;
         std::unique_ptr<Scene> scene;
         Clock clock;
 };
