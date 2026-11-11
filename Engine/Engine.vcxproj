@@ -133,6 +133,10 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="src\graphics\Primitives.cpp" />
+    <ClCompile Include="src\graphics\Material.cpp" />
+    <ClCompile Include="src\graphics\Model.cpp" />
+    <ClCompile Include="src\graphics\Mesh.cpp" />
     <ClCompile Include="src\graphics\ShaderLibrary.cpp" />
     <ClCompile Include="src\graphics\ShaderProgram.cpp" />
     <ClCompile Include="src\graphics\StbImage.cpp" />
@@ -153,9 +157,14 @@
     <None Include="third_party\stb\LICENSE" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="src\graphics\Primitives.h" />
+    <ClInclude Include="src\graphics\Material.h" />
+    <ClInclude Include="src\graphics\Model.h" />
+    <ClInclude Include="src\graphics\Mesh.h" />
     <ClInclude Include="src\graphics\ShaderLibrary.h" />
     <ClInclude Include="src\graphics\ShaderNames.h" />
     <ClInclude Include="src\graphics\ShaderProgram.h" />
+    <ClInclude Include="src\graphics\Vertex.h" />
     <ClInclude Include="src\scene\Scene.h" />
     <ClInclude Include="src\camera\Camera.h" />
     <ClInclude Include="src\camera\FollowCameraController.h" />

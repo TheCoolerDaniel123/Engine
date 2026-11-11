@@ -3,41 +3,26 @@
 #include "graphics/ShaderNames.h"
 #include "graphics/TextureLibrary.h"
 
-Scene::Scene(ShaderLibrary& shaders, TextureLibrary& textures, int w, int h)
-	: simple(shaders.Get("simple"))
-	, testTexture(textures.Load2D("wall.jpg", { .flipVertically = true, .srgb = false }))
+namespace
 {
-	OnResize(w, h);
+	Mesh MakeTestTriangle()
+	{
+		Vertex a, b, c;
+		a.position = { -1.f, -1.f, -3.f }; a.color = { 1.f, 0.f, 0.f }; a.uv = { 0.f, 0.f };
+		b.position = { 1.f, -1.f, -3.f }; b.color = { 0.f, 1.f, 0.f }; b.uv = { 1.f, 0.f };
+		c.position = { 0.f,  1.f, -3.f }; c.color = { 0.f, 0.f, 1.f }; c.uv = { 0.5f, 1.f };
 
-	// position (xyz), color (rgb), uv
-	const float vertices[] = {
-		-1.f, -1.f, -3.f,   1.f, 0.f, 0.f,   0.f, 0.f,
-		 1.f, -1.f, -3.f,   0.f, 1.f, 0.f,   1.f, 0.f,
-		 0.f,  1.f, -3.f,   0.f, 0.f, 1.f,   0.5f, 1.f,
-	};
-	constexpr GLsizei stride = 8 * sizeof(float);
-
-	glGenVertexArrays(1, &triangleVao);
-	glGenBuffers(1, &triangleVbo);
-
-	glBindVertexArray(triangleVao);
-	glBindBuffer(GL_ARRAY_BUFFER, triangleVbo);
-	glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-
-	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, (void*)0);
-	glEnableVertexAttribArray(0);
-	glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride, (void*)(3 * sizeof(float)));
-	glEnableVertexAttribArray(1);
-	glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, stride, (void*)(6 * sizeof(float)));
-	glEnableVertexAttribArray(2);
-
-	glBindVertexArray(0);
+		const std::vector<Vertex> vertices = { a, b, c };
+		return Mesh(vertices, {}, VertexAttr::Position | VertexAttr::TexCoords | VertexAttr::Color);
+	}
 }
 
-Scene::~Scene()
+Scene::Scene(ShaderLibrary& shaders, TextureLibrary& textures, int w, int h)
+	: simple(shaders.Get("simple"))
+	, triangle(MakeTestTriangle())
 {
-	glDeleteBuffers(1, &triangleVbo);
-	glDeleteVertexArrays(1, &triangleVao);
+	OnResize(w, h);
+	triangleMaterial.AddTexture(TextureRole::Diffuse, textures.Load2D("wall.jpg", { .flipVertically = true }));
 }
 
 void Scene::OnResize(int w, int h)
@@ -54,13 +39,9 @@ void Scene::Update(float dt, const InputHandler& input)
 void Scene::Render()
 {
 	simple.Use();
-	simple.Set("view", activeCamera->View());
-	simple.Set("projection", activeCamera->Projection());
+	simple.Set(ShaderNames::Matrices::View, activeCamera->View());
+	simple.Set(ShaderNames::Matrices::Projection, activeCamera->Projection());
 
-	simple.Set("tex", 0);
-	testTexture->Bind(0);
-
-	glBindVertexArray(triangleVao);
-	glDrawArrays(GL_TRIANGLES, 0, 3);
-	glBindVertexArray(0);
+	triangleMaterial.Bind(simple);
+	triangle.Draw();
 }

@@ -6,6 +6,8 @@
 #include "input/InputHandler.h"
 #include "camera/Camera.h"
 #include "camera/FreeCameraController.h"
+#include "graphics/Material.h"
+#include "graphics/Mesh.h"
 
 class ShaderLibrary;
 class ShaderProgram;
@@ -16,7 +18,6 @@ class Scene
 {
 	public:
 		Scene(ShaderLibrary& shaders, TextureLibrary& textures, int framebufferWidth, int framebufferHeight);
-		~Scene();
 
 		Scene(const Scene&) = delete;
 		Scene& operator=(const Scene&) = delete;
@@ -35,5 +36,6 @@ class Scene
 		ShaderProgram& simple; //TODO: replace with Mesh/Renderer
 		std::shared_ptr<Texture> testTexture; //TODO: move into Mesh/Material
 
-		GLuint triangleVao = 0, triangleVbo = 0;
+		Mesh triangle;
+		Material triangleMaterial;
 };
