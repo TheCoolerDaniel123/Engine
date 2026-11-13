@@ -6,9 +6,12 @@
 #include <unordered_map>
 #include <functional>
 #include <vector>
+#include <utility>
 
 #include <GL/glew.h>
 #include <glm/glm.hpp>
+
+using ShaderDefines = std::vector<std::pair<std::string, std::string>>;
 
 class ShaderProgram
 {
@@ -17,7 +20,8 @@ class ShaderProgram
 		explicit ShaderProgram(
 			const std::vector<std::filesystem::path>& stages,
 			const std::filesystem::path& root,
-			bool preprocess = true);
+			bool preprocess = true,
+			const ShaderDefines& defines = {});
 		~ShaderProgram();
 
 		ShaderProgram(const ShaderProgram&) = delete;

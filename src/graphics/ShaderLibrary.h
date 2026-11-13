@@ -24,7 +24,11 @@ class ShaderLibrary
 		bool Has(const std::string& name) const { return shaders.contains(name); }
 		void Unload(const std::string& name) { shaders.erase(name); }
 
+		void SetDefines(ShaderDefines d) { defines = std::move(d); }
+
 	private:
 		std::filesystem::path root;
 		std::unordered_map<std::string, std::unique_ptr<ShaderProgram>> shaders;
+
+		ShaderDefines defines;
 };

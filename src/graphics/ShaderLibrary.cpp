@@ -17,7 +17,7 @@ ShaderProgram& ShaderLibrary::Load(
 		fullPaths.push_back(root / stage);
 
 	//build first: if it throws, an already loaded shader with this name stays untouched
-	auto program = std::make_unique<ShaderProgram>(fullPaths, root, preprocess);
+	auto program = std::make_unique<ShaderProgram>(fullPaths, root, preprocess, defines);
 
 	auto& slot = shaders[name];
 	slot = std::move(program);

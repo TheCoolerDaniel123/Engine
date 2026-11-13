@@ -1,4 +1,5 @@
 #include "Application.h"
+#include "graphics\ShadowLimits.h"
 #include "core\Log.h"
 
 #include <stdexcept>
@@ -21,11 +22,12 @@ Application::Application(const Config& cfg) :
 {
 	glewExperimental = GL_TRUE;
 	if (glewInit() != GLEW_OK) throw std::runtime_error("glewInit failed");
+	
+	shaders.SetDefines(LightingDefines(QueryShadowLimits()));
+	shaders.Load("model", { "test/model_lighting/vr.glsl", "test/model_lighting/fr.glsl" });
+	shaders.Load("skybox", { "skybox/vr.glsl", "skybox/fr.glsl" });
 
 	glEnable(GL_DEPTH_TEST);
-
-	shaders.Load("model", { "test/model/vr.glsl", "test/model/fr.glsl" });
-	shaders.Load("skybox", { "skybox/vr.glsl", "skybox/fr.glsl" });
 	
 	//TODO: window refresh callback for live resize (render during drag)
 	input.SetResizeHandler(

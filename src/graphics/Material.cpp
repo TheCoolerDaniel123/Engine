@@ -42,8 +42,10 @@ void Material::Bind(const ShaderProgram& shader) const
 
 	shader.Set(ShaderNames::Settings::UseSpecularMapping, counts[Index(TextureRole::Specular)] > 0);
 	shader.Set(ShaderNames::Settings::UseNormalMapping, counts[Index(TextureRole::Normal)] > 0);
+	shader.Set(ShaderNames::Settings::UseHeightMapping, counts[Index(TextureRole::Height)] > 0);
 	shader.Set(ShaderNames::Material::Specular, specular);
 	shader.Set(ShaderNames::Material::Shininess, shininess);
+	shader.Set(ShaderNames::Material::HeightScale, heightScale);
 
 	glActiveTexture(GL_TEXTURE0); //leave the default unit active
 }

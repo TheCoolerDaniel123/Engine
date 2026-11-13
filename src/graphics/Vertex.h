@@ -2,6 +2,7 @@
 
 #include <glm/glm.hpp>
 
+//keep sync with vertex_layout.glsl
 namespace VertexAttr
 {
 	using Mask = unsigned;

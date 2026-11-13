@@ -8,6 +8,7 @@
 #include "camera/FreeCameraController.h"
 #include "graphics/ModelLoader.h"
 #include "graphics/Skybox.h"
+#include "graphics/Light.h"
 
 class ShaderLibrary;
 class ShaderProgram;
@@ -36,4 +37,5 @@ class Scene
 		ShaderProgram& modelShader;
 		ImportedModel imported;
 		Skybox skybox;
+		LightSet lights;
 };

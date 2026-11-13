@@ -59,7 +59,9 @@ namespace
 				if (start != std::string::npos && end != start)
 				{
 					const std::string tail = line.substr(end + 1);
-					const fs::path header = (root / line.substr(start + 1, end - start - 1)).lexically_normal();
+					const std::string name = line.substr(start + 1, end - start - 1);
+					const fs::path local = (path.parent_path() / name).lexically_normal();
+					const fs::path header = fs::exists(local) ? local : (root / name).lexically_normal();
 
 					//each file is inserted once; a repeated include keeps only the line tail
 					if (included.insert(header).second)
@@ -76,22 +78,48 @@ namespace
 		return result;
 	}
 
-	std::string LoadShaderSource(const fs::path& path, const fs::path& root, bool preprocess)
+	std::string InjectDefines(std::string source, const ShaderDefines& defines)
 	{
-		if (!preprocess)
-			return ReadFile(path);
+		if (defines.empty())
+			return source;
 
-		std::set<fs::path> included;
-		const fs::path normalized = path.lexically_normal();
-		included.insert(normalized); //the file can't include itself
-		return Expand(normalized, root, included);
+		std::string block;
+		for (const auto& [name, value] : defines)
+			block += std::format("#define {} {}\n", name, value);
+
+		const auto version = source.find("#version");
+		if (version == std::string::npos)
+			return block + source;
+
+		const auto eol = source.find('\n', version);
+		if (eol == std::string::npos)
+			return source + "\n" + block;
+
+		source.insert(eol + 1, block);
+		return source;
+	}
+
+	std::string LoadShaderSource(const fs::path& path, const fs::path& root, bool preprocess, const ShaderDefines& defines)
+	{
+		std::string source;
+		if (preprocess)
+		{
+			std::set<fs::path> included;
+			const fs::path normalized = path.lexically_normal();
+			included.insert(normalized);
+			source = Expand(normalized, root, included);
+		}
+		else source = ReadFile(path);;
+
+		return InjectDefines(std::move(source), defines);
 	}
 }
 
 ShaderProgram::ShaderProgram(
 	const std::vector<std::filesystem::path>& stages,
 	const std::filesystem::path& root,
-	bool preprocess)
+	bool preprocess,
+	const ShaderDefines& defines)
 {
 	if (stages.size() < 2 || stages.size() > 3)
 		throw std::runtime_error("ShaderProgram needs 2 or 3 stage files");
@@ -106,7 +134,7 @@ ShaderProgram::ShaderProgram(
 	{
 		for (std::size_t i = 0; i < stages.size(); ++i)
 		{
-			compiled.push_back(Compile(types[i], LoadShaderSource(stages[i], root, preprocess), labels[i]));
+			compiled.push_back(Compile(types[i], LoadShaderSource(stages[i], root, preprocess, defines), labels[i]));
 			glAttachShader(id, compiled.back());
 		}
 
