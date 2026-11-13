@@ -1,0 +1,181 @@
+#include "ModelLoader.h"
+
+#include <algorithm>
+#include <cctype>
+#include <format>
+#include <stdexcept>
+
+#include <assimp/Importer.hpp>
+#include <assimp/postprocess.h>
+#include <assimp/scene.h>
+
+#include "core/Log.h"
+#include "graphics/TextureLibrary.h"
+
+namespace
+{
+	namespace fs = std::filesystem;
+	namespace attr = VertexAttr;
+
+	glm::vec3 ToGlm(const aiVector3D& v) { return { v.x, v.y, v.z }; }
+
+	//Assimp matrices are row-major, GLM's are column-major.
+	glm::mat4 ToGlm(const aiMatrix4x4& m)
+	{
+		return glm::mat4(
+			m.a1, m.b1, m.c1, m.d1,
+			m.a2, m.b2, m.c2, m.d2,
+			m.a3, m.b3, m.c3, m.d3,
+			m.a4, m.b4, m.c4, m.d4);
+	}
+
+	struct Loader
+	{
+		const fs::path directory;
+		const bool isObj;
+		TextureLibrary& textures;
+		ImportedModel& out;
+
+		void ProcessNode(const aiNode* node, const aiScene* scene)
+		{
+			for (unsigned i = 0; i < node->mNumMeshes; ++i)
+				AddMesh(scene->mMeshes[node->mMeshes[i]], scene);
+			for (unsigned i = 0; i < node->mNumChildren; ++i)
+				ProcessNode(node->mChildren[i], scene);
+		}
+
+		void AddMesh(const aiMesh* ai, const aiScene* scene)
+		{
+			const bool hasNormals = ai->HasNormals();
+			const bool hasUv = ai->HasTextureCoords(0);
+			const bool hasTangents = hasUv && ai->HasTangentsAndBitangents();
+			const bool hasBones = ai->HasBones();
+
+			attr::Mask mask = attr::Position;
+			if (hasNormals)  mask |= attr::Normal;
+			if (hasUv)       mask |= attr::TexCoords;
+			if (hasTangents) mask |= attr::Tangents;
+			if (hasBones)    mask |= attr::Bones;
+
+			std::vector<Vertex> vertices(ai->mNumVertices);
+			for (unsigned i = 0; i < ai->mNumVertices; ++i)
+			{
+				Vertex& v = vertices[i];
+				v.position = ToGlm(ai->mVertices[i]);
+				if (hasNormals) v.normal = ToGlm(ai->mNormals[i]);
+				if (hasUv)      v.uv = { ai->mTextureCoords[0][i].x, ai->mTextureCoords[0][i].y };
+				if (hasTangents)
+				{
+					v.tangent = ToGlm(ai->mTangents[i]);
+					v.bitangent = ToGlm(ai->mBitangents[i]);
+				}
+			}
+
+			std::vector<unsigned> indices;
+			indices.reserve(static_cast<std::size_t>(ai->mNumFaces) * 3);
+			for (unsigned f = 0; f < ai->mNumFaces; ++f)
+			{
+				const aiFace& face = ai->mFaces[f];
+				if (face.mNumIndices != 3) continue; //points and lines are not drawn as triangles
+				indices.insert(indices.end(), face.mIndices, face.mIndices + 3);
+			}
+
+			if (indices.empty())
+			{
+				Log::Message(std::format("Mesh '{}' has no triangles, skipped", ai->mName.C_Str()), Log::LOG_WARNING);
+				return;
+			}
+
+			if (hasBones)
+				ExtractBones(vertices, ai);
+
+			Material material;
+			if (ai->mMaterialIndex < scene->mNumMaterials)
+			{
+				const aiMaterial* m = scene->mMaterials[ai->mMaterialIndex];
+				AddTextures(material, m, aiTextureType_DIFFUSE, TextureRole::Diffuse);
+				AddTextures(material, m, aiTextureType_SPECULAR, TextureRole::Specular);
+				//OBJ exporters put bump/normal maps into the HEIGHT slot
+				AddTextures(material, m, isObj ? aiTextureType_HEIGHT : aiTextureType_NORMALS, TextureRole::Normal);
+				AddTextures(material, m, aiTextureType_AMBIENT, TextureRole::Height);
+			}
+
+			out.model.AddPart(Mesh(vertices, indices, mask), std::move(material));
+		}
+
+		void AddTextures(Material& material, const aiMaterial* ai, aiTextureType type, TextureRole role)
+		{
+			for (unsigned i = 0; i < ai->GetTextureCount(type); ++i)
+			{
+				aiString name;
+				if (ai->GetTexture(type, i, &name) != AI_SUCCESS)
+					continue;
+
+				if (name.C_Str()[0] == '*') //embedded texture ("*0"), not supported yet
+				{
+					Log::Message("Embedded textures are not supported, skipped", Log::LOG_WARNING);
+					continue;
+				}
+
+				//absolute path: TextureLibrary prepends its root only to relative paths
+				const fs::path path = fs::absolute(directory / fs::path(name.C_Str()));
+
+				try
+				{
+					//UVs are flipped by Assimp (aiProcess_FlipUVs), so images are loaded unflipped.
+					//TODO: srgb = true for diffuse maps once gamma correction is introduced.
+					material.AddTexture(role, textures.Load2D(path, { .flipVertically = false, .srgb = false }));
+				}
+				catch (const std::exception& e)
+				{
+					Log::Message(std::format("Texture skipped: {}", e.what()), Log::LOG_WARNING);
+				}
+			}
+		}
+
+		void ExtractBones(std::vector<Vertex>& vertices, const aiMesh* ai)
+		{
+			for (unsigned b = 0; b < ai->mNumBones; ++b)
+			{
+				const aiBone* bone = ai->mBones[b];
+
+				const auto [it, inserted] = out.bones.try_emplace(
+					bone->mName.C_Str(),
+					BoneInfo{ static_cast<int>(out.bones.size()), ToGlm(bone->mOffsetMatrix) });
+				const int id = it->second.id;
+
+				for (unsigned w = 0; w < bone->mNumWeights; ++w)
+				{
+					const aiVertexWeight& vw = bone->mWeights[w];
+					if (vw.mVertexId >= vertices.size())
+						throw std::runtime_error(std::format("Bone '{}' references a missing vertex", bone->mName.C_Str()));
+					vertices[vw.mVertexId].AddBone(id, vw.mWeight);
+				}
+			}
+		}
+	};
+}
+
+ImportedModel LoadModel(const fs::path& path, TextureLibrary& textures)
+{
+	Assimp::Importer importer;
+	const aiScene* scene = importer.ReadFile(
+		path.string().c_str(),
+		aiProcess_Triangulate | aiProcess_GenSmoothNormals | aiProcess_FlipUVs |
+		aiProcess_CalcTangentSpace | aiProcess_LimitBoneWeights); //limit = 4 influences, as in the vertex layout
+
+	if (!scene || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) || !scene->mRootNode)
+		throw std::runtime_error(std::format("Failed to load model '{}': {}", path.string(), importer.GetErrorString()));
+
+	std::string ext = path.extension().string();
+	std::ranges::transform(ext, ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+
+	ImportedModel result;
+	Loader loader{ path.parent_path(), ext == ".obj", textures, result };
+	loader.ProcessNode(scene->mRootNode, scene);
+
+	if (result.IsAnimated())
+		result.model.SetSpecular(glm::vec3(0.01f), 64.f); //applied to the whole model
+
+	return result;
+} 

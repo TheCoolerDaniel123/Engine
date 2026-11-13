@@ -24,7 +24,7 @@ Application::Application(const Config& cfg) :
 
 	glEnable(GL_DEPTH_TEST);
 
-	shaders.Load("simple", { "test/simple/vr.glsl", "test/simple/fr.glsl" });
+	shaders.Load("model", { "test/model/vr.glsl", "test/model/fr.glsl" });
 	
 	//TODO: window refresh callback for live resize (render during drag)
 	input.SetResizeHandler(
