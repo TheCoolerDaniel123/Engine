@@ -7,7 +7,7 @@
 
 #include <glm/vec3.hpp>
 
-#include "graphics/Texture.h"
+#include "graphics/texture/Texture.h"
 #include "graphics/TextureUnits.h"
 
 class ShaderProgram;

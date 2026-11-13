@@ -2,8 +2,8 @@
 
 #include <vector>
 
-#include "graphics/Material.h"
-#include "graphics/Mesh.h"
+#include "Material.h"
+#include "Mesh.h"
 
 class ShaderProgram;
 

@@ -5,8 +5,8 @@
 #include <format>
 #include <string>
 
-#include "graphics/ShaderNames.h"
-#include "graphics/ShaderProgram.h"
+#include "graphics/shader/ShaderNames.h"
+#include "graphics/shader/ShaderProgram.h"
 
 namespace
 {

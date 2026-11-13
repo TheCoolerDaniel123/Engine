@@ -5,7 +5,7 @@
 
 #include <GL/glew.h>
 
-#include "graphics/Vertex.h"
+#include "Vertex.h"
 
 class Mesh
 {

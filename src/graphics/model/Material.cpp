@@ -3,8 +3,8 @@
 #include <format>
 #include <stdexcept>
 
-#include "graphics/ShaderNames.h" //adjust the path to where yours lives
-#include "graphics/ShaderProgram.h"
+#include "graphics/shader/ShaderNames.h" //adjust the path to where yours lives
+#include "graphics/shader/ShaderProgram.h"
 
 namespace
 {

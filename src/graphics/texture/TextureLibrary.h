@@ -6,7 +6,7 @@
 #include <string>
 #include <unordered_map>
 
-#include "graphics/Texture.h"
+#include "Texture.h"
 
 class TextureLibrary
 {

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "graphics/ShaderProgram.h" //ShaderDefines
+#include "graphics/shader/ShaderProgram.h" //ShaderDefines
 
 struct ShadowLimits
 {

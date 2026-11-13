@@ -6,7 +6,7 @@
 
 #include <glm/mat4x4.hpp>
 
-#include "graphics/Model.h"
+#include "Model.h"
 
 class TextureLibrary;
 

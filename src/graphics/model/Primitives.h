@@ -1,6 +1,6 @@
 #pragma once
 
-#include "graphics/Mesh.h"
+#include "Mesh.h"
 
 namespace Primitives
 {

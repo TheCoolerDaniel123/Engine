@@ -6,7 +6,7 @@
 #include <GL/glew.h>
 
 #include "core/Log.h"
-#include "graphics/Light.h"
+#include "Light.h"
 #include "graphics/TextureUnits.h"
 
 ShadowLimits QueryShadowLimits()

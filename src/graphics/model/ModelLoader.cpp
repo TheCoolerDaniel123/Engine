@@ -10,7 +10,7 @@
 #include <assimp/scene.h>
 
 #include "core/Log.h"
-#include "graphics/TextureLibrary.h"
+#include "graphics/texture/TextureLibrary.h"
 
 namespace
 {
