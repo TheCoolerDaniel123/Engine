@@ -25,6 +25,7 @@ Application::Application(const Config& cfg) :
 	glEnable(GL_DEPTH_TEST);
 
 	shaders.Load("model", { "test/model/vr.glsl", "test/model/fr.glsl" });
+	shaders.Load("skybox", { "skybox/vr.glsl", "skybox/fr.glsl" });
 	
 	//TODO: window refresh callback for live resize (render during drag)
 	input.SetResizeHandler(

@@ -22,3 +22,26 @@ Mesh Primitives::Quad(float s)
 
 	return Mesh(vertices, indices, VertexAttr::Position | VertexAttr::TexCoords);
 }
+
+Mesh Primitives::UnitCube()
+{
+	const glm::vec3 corners[8] = {
+		{-1, -1, -1}, { 1, -1, -1}, { 1,  1, -1}, {-1,  1, -1},
+		{-1, -1,  1}, { 1, -1,  1}, { 1,  1,  1}, {-1,  1,  1},
+	};
+
+	std::vector<Vertex> vertices(8);
+	for (int i = 0; i < 8; ++i)
+		vertices[i].position = corners[i];
+
+	const std::vector<unsigned> indices = {
+		0, 3, 2,  0, 2, 1, //-Z
+		4, 5, 6,  4, 6, 7, //+Z
+		0, 4, 7,  0, 7, 3, //-X
+		1, 2, 6,  1, 6, 5, //+X
+		0, 1, 5,  0, 5, 4, //-Y
+		3, 7, 6,  3, 6, 2, //+Y
+	};
+
+	return Mesh(vertices, indices, VertexAttr::Position);
+}

@@ -7,7 +7,11 @@
 
 Scene::Scene(ShaderLibrary& shaders, TextureLibrary& textures, int w, int h) :
 	modelShader(shaders.Get("model")),
-	imported(LoadModel("assets/models/test/speaker/speaker.dae", textures))
+	imported(LoadModel("assets/models/test/speaker/speaker.dae", textures)),
+	skybox(
+		shaders.Get("skybox"),
+		textures.LoadCube({ "skybox/right.jpg", "skybox/left.jpg", "skybox/top.jpg",
+							"skybox/bottom.jpg", "skybox/front.jpg", "skybox/back.jpg" }))
 {
 	OnResize(w, h);
 }
@@ -30,4 +34,6 @@ void Scene::Render()
 	modelShader.Set(ShaderNames::Matrices::Projection, activeCamera->Projection());
 	modelShader.Set(ShaderNames::Matrices::Model, glm::translate(glm::mat4(1.f), glm::vec3(0.f, 0.f, -5.f)));
 	imported.model.Draw(modelShader);
+
+	skybox.Draw(*activeCamera);
 }
