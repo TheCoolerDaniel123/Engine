@@ -8,8 +8,9 @@
 #include "core/Window.h"
 #include "input/InputHandler.h"
 #include "core/Clock.h"
-#include "graphics/ShaderLibrary.h"
-#include "graphics/TextureLibrary.h"
+#include "graphics/shader/ShaderLibrary.h"
+#include "graphics/texture/TextureLibrary.h"
+#include "graphics/lighting/ShadowLimits.h"
 #include "scene/Scene.h"
 
 class Application
@@ -37,6 +38,7 @@ class Application
         InputHandler input;
         ShaderLibrary shaders;
         TextureLibrary textures;
+        ShadowLimits shadowLimits;
         std::unique_ptr<Scene> scene;
         Clock clock;
 };

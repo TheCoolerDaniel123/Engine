@@ -2,8 +2,8 @@
 
 #include <memory>
 
-#include "graphics/Mesh.h"
-#include "graphics/Texture.h"
+#include "graphics/model/Mesh.h"
+#include "graphics/texture/Texture.h"
 
 class Camera;
 class ShaderProgram;

@@ -56,7 +56,7 @@ namespace
 
 Texture Texture::Load2D(const fs::path& path, const Texture2DParams& p)
 {
-	const Image img(path, p.flipVertically);   // nothing on the GPU is created until the file is decoded
+	const Image img(path, p.flipVertically); //nothing on the GPU is created until the file is decoded
 
 	GLuint id = 0;
 	glGenTextures(1, &id);

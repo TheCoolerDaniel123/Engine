@@ -6,9 +6,11 @@
 #include "input/InputHandler.h"
 #include "camera/Camera.h"
 #include "camera/FreeCameraController.h"
-#include "graphics/ModelLoader.h"
+#include "graphics/model/ModelLoader.h"
 #include "graphics/Skybox.h"
-#include "graphics/Light.h"
+#include "graphics/lighting/Light.h"
+#include "graphics/lighting/ShadowLimits.h"
+#include "graphics/lighting/ShadowRenderer.h"
 
 class ShaderLibrary;
 class ShaderProgram;
@@ -18,7 +20,7 @@ class Texture;
 class Scene
 {
 	public:
-		Scene(ShaderLibrary& shaders, TextureLibrary& textures, int framebufferWidth, int framebufferHeight);
+		Scene(ShaderLibrary& shaders, TextureLibrary& textures, const ShadowLimits& shadowLimits, int framebufferWidth, int framebufferHeight);
 
 		Scene(const Scene&) = delete;
 		Scene& operator=(const Scene&) = delete;
@@ -35,7 +37,20 @@ class Scene
 		Camera* activeCamera = &freeCamera;
 
 		ShaderProgram& modelShader;
+
 		ImportedModel imported;
-		Skybox skybox;
+		glm::mat4 modelMatrix;
+
+		Mesh floor;
+		Material floorMaterial;
+		glm::mat4 floorMatrix;
+
+		Mesh wall;
+		Material wallMaterial;
+		glm::mat4 wallMatrix;
+
 		LightSet lights;
+		ShadowRenderer shadows;
+
+		Skybox skybox;
 };

@@ -5,8 +5,8 @@
 #include <glm/glm.hpp>
 
 #include "camera/Camera.h"
-#include "graphics/Primitives.h"
-#include "graphics/ShaderProgram.h"
+#include "graphics/model/Primitives.h"
+#include "graphics/shader/ShaderProgram.h"
 
 Skybox::Skybox(ShaderProgram& s, std::shared_ptr<Texture> map):
 	shader(s),

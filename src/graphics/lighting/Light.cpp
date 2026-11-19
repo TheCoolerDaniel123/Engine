@@ -86,13 +86,16 @@ void SpotLight::SetCone(float innerDegrees, float outerDegrees)
 
 void LightSet::Upload(const ShaderProgram& shader, LightKind::Mask kinds) const
 {
-	if ((kinds & LightKind::Dir) && dir)
+	if (kinds & LightKind::Dir)
 	{
+		const DirLight neutral{ .ambient = glm::vec3(0.f), .diffuse = glm::vec3(0.f), .specular = glm::vec3(0.f) };
+		const DirLight& d = dir ? *dir : neutral; //no sun: zero colors, no NaN from a zero direction
+
 		const DirNames& n = DirTable();
-		shader.Set(n.direction, dir->direction);
-		shader.Set(n.ambient, dir->ambient);
-		shader.Set(n.diffuse, dir->diffuse);
-		shader.Set(n.specular, dir->specular);
+		shader.Set(n.direction, d.direction);
+		shader.Set(n.ambient, d.ambient);
+		shader.Set(n.diffuse, d.diffuse);
+		shader.Set(n.specular, d.specular);
 	}
 
 	int pointCount = 0;

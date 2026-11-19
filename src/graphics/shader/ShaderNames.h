@@ -9,6 +9,12 @@ namespace ShaderNames
 		inline constexpr std::string_view Model      = "model";
 		inline constexpr std::string_view View       = "view";
 		inline constexpr std::string_view Projection = "projection";
+
+		inline constexpr std::string_view GeneralLightSpace    = "lightSpaceMatrix"; 
+		inline constexpr std::string_view DirLightSpace        = "d_lightSpaceMatrix";
+		inline constexpr std::string_view SpotLightSpaceArray  = "s_lightSpaceMatrices";
+		inline constexpr std::string_view PointLightSpaceArray = "shadowMatrices";
+		inline constexpr std::string_view BonesArray           = "finalBonesMatrices";
 	}
 	
 	namespace Textures
@@ -63,5 +69,18 @@ namespace ShaderNames
 			inline constexpr std::string_view CutOff      = "cutOff";
 			inline constexpr std::string_view OuterCutOff = "outerCutOff";
 		}
+	}
+
+	namespace Shadows
+	{
+		inline constexpr std::string_view DepthBias = "depth_bias";
+
+		inline constexpr std::string_view DirLightMap         = "DirLight_depthMap";
+		inline constexpr std::string_view PointLightMapsArray = "PointLight_depthMaps";
+		inline constexpr std::string_view SpotLightMapsArray  = "SpotLight_depthMaps";
+
+		inline constexpr std::string_view LightCasterPos          = "lightPos";
+		inline constexpr std::string_view LightCasterDir          = "lightDir";
+		inline constexpr std::string_view PointShadowProjFarPlane = "p_far_plane";
 	}
 }

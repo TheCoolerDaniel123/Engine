@@ -9,6 +9,12 @@ void Model::Draw(const ShaderProgram& shader) const
 	}
 }
 
+void Model::DrawGeometry() const
+{
+	for (const Part& part : parts)
+		part.mesh.Draw();
+}
+
 void Model::SetSpecular(const glm::vec3& specular, float shininess)
 {
 	for (Part& part : parts)

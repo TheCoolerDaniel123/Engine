@@ -8,6 +8,7 @@ Mesh Primitives::Quad(float s)
 		{
 			Vertex vertex;
 			vertex.position = { x, y, 0.f };
+			vertex.normal = { 0.f, 0.f, 1.f };
 			vertex.uv = { u, v };
 			return vertex;
 		};
@@ -20,7 +21,7 @@ Mesh Primitives::Quad(float s)
 	};
 	const std::vector<unsigned> indices = { 0, 1, 2, 0, 2, 3 };
 
-	return Mesh(vertices, indices, VertexAttr::Position | VertexAttr::TexCoords);
+	return Mesh(vertices, indices, VertexAttr::Position | VertexAttr::Normal | VertexAttr::TexCoords);
 }
 
 Mesh Primitives::UnitCube()

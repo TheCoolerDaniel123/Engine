@@ -1,6 +1,6 @@
 #include "Application.h"
-#include "graphics\ShadowLimits.h"
-#include "core\Log.h"
+#include "graphics/lighting/ShadowLimits.h"
+#include "core/Log.h"
 
 #include <stdexcept>
 #include <format>
@@ -23,9 +23,18 @@ Application::Application(const Config& cfg) :
 	glewExperimental = GL_TRUE;
 	if (glewInit() != GLEW_OK) throw std::runtime_error("glewInit failed");
 	
-	shaders.SetDefines(LightingDefines(QueryShadowLimits()));
-	shaders.Load("model", { "test/model_lighting/vr.glsl", "test/model_lighting/fr.glsl" });
-	shaders.Load("skybox", { "skybox/vr.glsl", "skybox/fr.glsl" });
+	shadowLimits = QueryShadowLimits();
+	shaders.SetDefines(LightingDefines(shadowLimits));
+
+	shaders.Load("model", { "model/model.vert", "model/model.frag" });
+	shaders.Load("skybox", { "skybox/skybox.vert", "skybox/skybox.frag" });
+	shaders.Load("shadow_dir", {
+		"shadow_mapping/direct_mapping.vert",
+		"shadow_mapping/direct_mapping.frag" });
+	shaders.Load("shadow_omni", {
+		"shadow_mapping/omnidir_mapping.vert",
+		"shadow_mapping/omnidir_mapping.frag",
+		"shadow_mapping/omnidir_mapping.geom" });
 
 	glEnable(GL_DEPTH_TEST);
 	
@@ -38,8 +47,9 @@ Application::Application(const Config& cfg) :
 			scene->OnResize(w, h);
 		});
 
-	glViewport(0, 0, window.FramebufferWidth(), window.FramebufferHeight());
-	scene = std::make_unique<Scene>(shaders, textures, window.FramebufferWidth(), window.FramebufferHeight());
+	int  w = window.FramebufferWidth(), h = window.FramebufferHeight();
+	glViewport(0, 0, w, h);
+	scene = std::make_unique<Scene>(shaders, textures, shadowLimits, w, h);
 	input.SetCursorCaptured(true);
 
 	std::string_view gl = GlString(GL_VERSION);
@@ -74,10 +84,12 @@ void Application::ProcessInput()
 	if (input.KeyPressed(GLFW_KEY_TAB))
 		input.ToggleCursorCaptured();
 }
+
 void Application::Update(float dt)
 {
 	scene->Update(dt, input);
 }
+
 void Application::Render()
 { 
 	glClearColor(0.25f, 0.5f, 0.3f, 1.0f);

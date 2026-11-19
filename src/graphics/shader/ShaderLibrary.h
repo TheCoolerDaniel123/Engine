@@ -6,7 +6,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "graphics/ShaderProgram.h"
+#include "ShaderProgram.h"
 
 class ShaderLibrary
 {

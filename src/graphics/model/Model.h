@@ -23,6 +23,7 @@ class Model
 
 		//The shader must already be in use.
 		void Draw(const ShaderProgram& shader) const;
+		void DrawGeometry() const;
 
 		void SetSpecular(const glm::vec3& specular, float shininess);
 
