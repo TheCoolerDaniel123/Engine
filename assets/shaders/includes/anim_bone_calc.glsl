@@ -15,7 +15,29 @@ struct BoneMatricesRes{
 BoneMatricesRes CalcBoneMatrices(bool calc_norm)
 {
     BoneMatricesRes res;
-    
+    res.totalPosition = vec4(0.0f);
+    res.totalNormal = vec3(0.0f);
+
+    for(int i = 0; i < MAX_BONE_INFLUENCE ; i++)
+    {
+        if(boneIds[i] == -1) continue;
+
+        if(boneIds[i] >= MAX_BONES) 
+        {
+            res.totalPosition = vec4(aPos, 1.0f);
+            res.totalNormal = calc_norm ? aNormal : vec3(0.0f);
+            break;
+        }
+
+        vec4 localPosition = finalBonesMatrices[boneIds[i]] * vec4(aPos, 1.0f);
+        res.totalPosition += localPosition * weights[i];
+
+	    if(calc_norm)
+	    {
+	        vec3 localNormal = mat3(finalBonesMatrices[boneIds[i]]) * aNormal;
+            res.totalNormal += localNormal * weights[i];
+	    }
+    }
     return res;
 }
 

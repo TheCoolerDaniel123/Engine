@@ -7,6 +7,7 @@
 #include <functional>
 #include <vector>
 #include <utility>
+#include <span>
 
 #include <GL/glew.h>
 #include <glm/glm.hpp>
@@ -39,6 +40,7 @@ class ShaderProgram
 		void Set(std::string_view name, const glm::vec4& v) const;
 		void Set(std::string_view name, const glm::mat3& v) const;
 		void Set(std::string_view name, const glm::mat4& v) const;
+		void Set(std::string_view name, std::span<const glm::mat4> matrices) const;
 
 	private:
 		GLint Location(std::string_view name) const;

@@ -203,3 +203,8 @@ void ShaderProgram::Set(std::string_view n, const glm::vec3& v) const { glUnifor
 void ShaderProgram::Set(std::string_view n, const glm::vec4& v) const { glUniform4fv(Location(n), 1, glm::value_ptr(v)); }
 void ShaderProgram::Set(std::string_view n, const glm::mat3& v) const { glUniformMatrix3fv(Location(n), 1, GL_FALSE, glm::value_ptr(v)); }
 void ShaderProgram::Set(std::string_view n, const glm::mat4& v) const { glUniformMatrix4fv(Location(n), 1, GL_FALSE, glm::value_ptr(v)); }
+void ShaderProgram::Set(std::string_view n, std::span<const glm::mat4> v) const
+{
+	if (v.empty()) return;
+	glUniformMatrix4fv(Location(n), static_cast<GLsizei>(v.size()), GL_FALSE, glm::value_ptr(v.front()));
+}

@@ -11,6 +11,7 @@
 #include "graphics/lighting/Light.h"
 #include "graphics/lighting/ShadowLimits.h"
 #include "graphics/lighting/ShadowRenderer.h"
+#include "animation/Animator.h"
 
 class ShaderLibrary;
 class ShaderProgram;
@@ -40,6 +41,7 @@ class Scene
 
 		ImportedModel imported;
 		glm::mat4 modelMatrix;
+		std::unique_ptr<Animator> animator;
 
 		Mesh floor;
 		Material floorMaterial;

@@ -7,19 +7,14 @@
 #include <glm/mat4x4.hpp>
 
 #include "Model.h"
+#include "Skeleton.h"
 
 class TextureLibrary;
-
-struct BoneInfo
-{
-	int id;
-	glm::mat4 offset;
-};
 
 struct ImportedModel
 {
 	Model model;
-	std::unordered_map<std::string, BoneInfo> bones;
+	BoneMap bones;
 
 	bool IsAnimated() const { return !bones.empty(); }
 };

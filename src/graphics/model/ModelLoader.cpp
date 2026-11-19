@@ -11,23 +11,12 @@
 
 #include "core/Log.h"
 #include "graphics/texture/TextureLibrary.h"
+#include "AssimpConvert.h"
 
 namespace
 {
 	namespace fs = std::filesystem;
 	namespace attr = VertexAttr;
-
-	glm::vec3 ToGlm(const aiVector3D& v) { return { v.x, v.y, v.z }; }
-
-	//Assimp matrices are row-major, GLM's are column-major.
-	glm::mat4 ToGlm(const aiMatrix4x4& m)
-	{
-		return glm::mat4(
-			m.a1, m.b1, m.c1, m.d1,
-			m.a2, m.b2, m.c2, m.d2,
-			m.a3, m.b3, m.c3, m.d3,
-			m.a4, m.b4, m.c4, m.d4);
-	}
 
 	struct Loader
 	{
@@ -61,13 +50,13 @@ namespace
 			for (unsigned i = 0; i < ai->mNumVertices; ++i)
 			{
 				Vertex& v = vertices[i];
-				v.position = ToGlm(ai->mVertices[i]);
-				if (hasNormals) v.normal = ToGlm(ai->mNormals[i]);
+				v.position = assimp_convert::ToGlm(ai->mVertices[i]);
+				if (hasNormals) v.normal = assimp_convert::ToGlm(ai->mNormals[i]);
 				if (hasUv)      v.uv = { ai->mTextureCoords[0][i].x, ai->mTextureCoords[0][i].y };
 				if (hasTangents)
 				{
-					v.tangent = ToGlm(ai->mTangents[i]);
-					v.bitangent = ToGlm(ai->mBitangents[i]);
+					v.tangent = assimp_convert::ToGlm(ai->mTangents[i]);
+					v.bitangent = assimp_convert::ToGlm(ai->mBitangents[i]);
 				}
 			}
 
@@ -141,7 +130,7 @@ namespace
 
 				const auto [it, inserted] = out.bones.try_emplace(
 					bone->mName.C_Str(),
-					BoneInfo{ static_cast<int>(out.bones.size()), ToGlm(bone->mOffsetMatrix) });
+					BoneInfo{ static_cast<int>(out.bones.size()), assimp_convert::ToGlm(bone->mOffsetMatrix) });
 				const int id = it->second.id;
 
 				for (unsigned w = 0; w < bone->mNumWeights; ++w)

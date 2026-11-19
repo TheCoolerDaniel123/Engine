@@ -8,11 +8,11 @@
 
 Scene::Scene(ShaderLibrary& shaders, TextureLibrary& textures, const ShadowLimits& shadowLimits, int w, int h) :
 	modelShader(shaders.Get("model")),
-	imported(LoadModel("assets/models/test/speaker/speaker.dae", textures)),
+	imported(LoadModel("assets/models/test/mutant/mutant.dae", textures)),
 	modelMatrix(
-		glm::translate(glm::mat4(1.f), glm::vec3(0.f, 1.2f, -5.f)) *
-		glm::rotate(glm::mat4(1.f), glm::radians(-90.f), glm::vec3(1.f, 0.f, 0.f)) *
-		glm::scale(glm::mat4(1.f), glm::vec3(8.f))),
+		glm::translate(glm::mat4(1.f), glm::vec3(0.f, 0.f, -4.f)) *
+		glm::rotate(glm::mat4(1.f), glm::radians(-90.f), glm::vec3(0.f, 1.f, 0.f)) *
+		glm::scale(glm::mat4(1.f), glm::vec3(4.f))),
 	
 	floor(Primitives::Quad(10.f)),
 	floorMatrix(glm::rotate(glm::mat4(1.f), glm::radians(-90.f), glm::vec3(1.f, 0.f, 0.f))),
@@ -43,6 +43,12 @@ Scene::Scene(ShaderLibrary& shaders, TextureLibrary& textures, const ShadowLimit
 	wallMaterial.AddTexture(TextureRole::Diffuse, textures.Load2D("test/wall.jpg", { .flipVertically = true }));
 
 	//shadows.SetUpdateInterval(3);
+
+	if (imported.IsAnimated())
+	{
+		animator = std::make_unique<Animator>(imported.bones);
+		animator->Play(std::make_shared<const Animation>(Animation::Load("assets/models/test/mutant/Boxing.dae")));
+	}
 }
 
 void Scene::OnResize(int w, int h)
@@ -60,6 +66,8 @@ void Scene::Update(float dt, const InputHandler& input)
 		lights.spot[0].position = activeCamera->Position() + activeCamera->Right();
 		lights.spot[0].direction = activeCamera->Front();
 	}
+
+	if (animator) animator->Update(dt);
 }
 
 void Scene::Render()
@@ -67,7 +75,8 @@ void Scene::Render()
 	shadows.Render(lights, [this](const ShaderProgram& depth)
 		{
 			depth.Set(ShaderNames::Matrices::Model, modelMatrix);
-			depth.Set(ShaderNames::Settings::UseAnimation, false); //TODO: skinned casters
+			if (animator) animator->Upload(depth);
+			else depth.Set(ShaderNames::Settings::UseAnimation, false);
 			imported.model.DrawGeometry(); //the floor only receives shadows
 		});
 
@@ -76,12 +85,15 @@ void Scene::Render()
 	modelShader.Set(ShaderNames::Matrices::Projection, activeCamera->Projection());
 	modelShader.Set(ShaderNames::Lighting::Uniforms::ViewPos, activeCamera->Position());
 	modelShader.Set(ShaderNames::Settings::UseLighting, true);
-	modelShader.Set(ShaderNames::Settings::UseAnimation, false);
+	if (animator) animator->Upload(modelShader);
+	else modelShader.Set(ShaderNames::Settings::UseAnimation, false);
 	lights.Upload(modelShader);
 	shadows.Bind(modelShader);
 
 	modelShader.Set(ShaderNames::Matrices::Model, modelMatrix);
 	imported.model.Draw(modelShader);
+
+	modelShader.Set(ShaderNames::Settings::UseAnimation, false);
 
 	modelShader.Set(ShaderNames::Matrices::Model, floorMatrix);
 	floorMaterial.Bind(modelShader);
