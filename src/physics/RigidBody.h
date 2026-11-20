@@ -1,0 +1,77 @@
+#pragma once
+
+#include <memory>
+
+#include <btBulletDynamicsCommon.h>
+
+#include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
+
+#include "physics/CollisionShape.h"
+
+class PhysicsWorld;
+
+enum class BodyType
+{
+	Static, //never moves
+	Dynamic, //driven by the simulation
+	Kinematic //driven by the engine through MoveKinematic, pushes dynamic bodies
+};
+
+//One body in a PhysicsWorld. The world must outlive it. Removes itself from the world on destruction.
+class RigidBody
+{
+	public:
+		struct Desc
+		{
+			std::shared_ptr<CollisionShape> shape;
+			BodyType type = BodyType::Static;
+			float mass = 1.f; //Dynamic only
+			glm::vec3 position{ 0.f };
+			glm::quat rotation{ 1.f, 0.f, 0.f, 0.f };
+			float friction = 0.5f;
+			float restitution = 0.f;
+			int group = btBroadphaseProxy::DefaultFilter; //what this body is
+			int mask = btBroadphaseProxy::AllFilter; //what it collides with
+		};
+
+		//Throws std::invalid_argument: no shape, Dynamic with mass <= 0, or Dynamic with a concave shape.
+		RigidBody(PhysicsWorld& world, const Desc& desc);
+		~RigidBody();
+
+		RigidBody(RigidBody&&) noexcept = default;
+		RigidBody& operator=(RigidBody&&) = delete;
+		RigidBody(const RigidBody&) = delete;
+		RigidBody& operator=(const RigidBody&) = delete;
+
+		BodyType Type() const { return type; }
+
+		//Interpolated pose, ready for rendering (no scale).
+		glm::mat4 Matrix() const;
+		glm::vec3 Position() const;
+		glm::quat Rotation() const;
+
+		//Teleport, any body type. Resets velocities and the interpolation history,
+		//so a kinematic body does not push anything on the way.
+		void SetTransform(const glm::vec3& position, const glm::quat& rotation);
+
+		//Kinematic only (throws std::logic_error otherwise). Call once per frame, before PhysicsWorld::Step.
+		//Bullet derives the body's velocity from the pose change, so it pushes dynamic bodies.
+		void MoveKinematic(const glm::vec3& position, const glm::quat& rotation);
+
+		void ApplyImpulse(const glm::vec3& impulse);
+		glm::vec3 LinearVelocity() const;
+		void SetLinearVelocity(const glm::vec3& velocity);
+
+		btRigidBody& Native() { return *body; }
+
+	private:
+		btTransform Pose() const;
+
+		//Destruction runs bottom-up: body first, then what it points to.
+		PhysicsWorld* world;
+		BodyType type;
+		std::shared_ptr<CollisionShape> shape;
+		std::unique_ptr<btDefaultMotionState> motion;
+		std::unique_ptr<btRigidBody> body;
+};

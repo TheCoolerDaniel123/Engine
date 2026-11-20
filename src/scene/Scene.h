@@ -12,7 +12,9 @@
 #include "graphics/lighting/ShadowLimits.h"
 #include "graphics/lighting/ShadowRenderer.h"
 #include "animation/Animator.h"
-//#include "physics/PhysicsWorld.h"
+
+#include "physics/PhysicsWorld.h"
+#include "physics/RigidBody.h"
 
 class ShaderLibrary;
 class ShaderProgram;
@@ -44,7 +46,7 @@ class Scene
 		int ShadowMapCount() const { return 1 + static_cast<int>(shadows.SpotMaps().size() + shadows.PointMaps().size()); }
 
 	private:
-		//PhysicsWorld physics;
+		PhysicsWorld physics;
 
 		Camera freeCamera;
 		FreeCameraController freeCtrl;
@@ -63,6 +65,11 @@ class Scene
 		Mesh wall;
 		Material wallMaterial;
 		glm::mat4 wallMatrix;
+
+		RigidBody floorBody; //static plane at y = 0, collider only
+		Mesh box;
+		Material boxMaterial;
+		RigidBody boxBody; //dynamic test cube
 
 		LightSet lights;
 		ShadowRenderer shadows;

@@ -12,6 +12,14 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 
+namespace
+{
+	const glm::vec3 kBoxHalfExtents{ 0.8f };
+
+	const glm::vec3 kBoxStart{ 1.5f, 15.f, -2.f };
+	const glm::quat kBoxStartRotation = glm::angleAxis(glm::radians(30.f), glm::normalize(glm::vec3(1.f, 0.f, 1.f)));
+}
+
 Scene::Scene(ShaderLibrary& shaders, TextureLibrary& textures, const ShadowLimits& shadowLimits, int w, int h) :
 	modelShader(shaders.Get("model")),
 	imported(LoadModel("assets/models/test/mutant/mutant.dae", textures)),
@@ -25,6 +33,16 @@ Scene::Scene(ShaderLibrary& shaders, TextureLibrary& textures, const ShadowLimit
 
 	wall(Primitives::Quad(10.f)),
 	wallMatrix(glm::translate(glm::mat4(1.f), glm::vec3(0.f, 0.f, -10.f))),
+
+	floorBody(physics, { .shape = CollisionShape::StaticPlane({ 0.f, 1.f, 0.f }, 0.f), .type = BodyType::Static }),
+	box(Primitives::Box(kBoxHalfExtents)),
+	boxBody(physics, {
+		.shape = CollisionShape::Box(glm::vec3(kBoxHalfExtents)),
+		.type = BodyType::Dynamic,
+		.mass = 8.f,
+		.position = kBoxStart,
+		.rotation = kBoxStartRotation,
+		.friction = 1.f }),
 	
 	shadows(shaders.Get("shadow_dir"), shaders.Get("shadow_omni"), shadowLimits),
 
@@ -43,12 +61,13 @@ Scene::Scene(ShaderLibrary& shaders, TextureLibrary& textures, const ShadowLimit
 
 	SpotLight flashlight;
 	flashlight.SetCone(12.5f, 17.5f);
-	flashlight.position = glm::vec3(0.f, 2.f, 0.f);
+	flashlight.position = glm::vec3(0.f, 4.f, 0.f);
 	flashlight.direction = glm::vec3(0.0f, 0.0f, -1.0f);
 	lights.spot.push_back(flashlight);
 
 	floorMaterial.AddTexture(TextureRole::Diffuse, textures.Load2D("test/wood.jpg", { .flipVertically = true }));
 	wallMaterial.AddTexture(TextureRole::Diffuse, textures.Load2D("test/wall.jpg", { .flipVertically = true }));
+	boxMaterial.AddTexture(TextureRole::Diffuse, textures.Load2D("test/wood.jpg", { .flipVertically = true }));
 
 	//shadows.SetUpdateInterval(3);
 
@@ -76,17 +95,25 @@ void Scene::Update(float dt, const InputHandler& input)
 	}
 
 	if (animator) animator->Update(dt);
-	//physics.Step(dt);
+
+	if (input.KeyPressed(GLFW_KEY_R)) boxBody.SetTransform(kBoxStart, kBoxStartRotation); //respawn
+	physics.Step(dt);
 }
 
 void Scene::Render()
 {
-	shadows.Render(lights, [this](const ShaderProgram& depth)
+	const glm::mat4 boxMatrix = boxBody.Matrix();
+	
+	shadows.Render(lights, [this, &boxMatrix](const ShaderProgram& depth)
 		{
 			depth.Set(ShaderNames::Matrices::Model, modelMatrix);
 			if (animator) animator->Upload(depth);
 			else depth.Set(ShaderNames::Settings::UseAnimation, false);
 			imported.model.DrawGeometry(); //the floor only receives shadows
+
+			depth.Set(ShaderNames::Matrices::Model, boxMatrix);
+			depth.Set(ShaderNames::Settings::UseAnimation, false); //the mutant's Upload left it on
+			box.Draw();
 		});
 
 	modelShader.Use();
@@ -111,6 +138,10 @@ void Scene::Render()
 	SetModelMatrix(modelShader, wallMatrix);
 	wallMaterial.Bind(modelShader);
 	wall.Draw();
+
+	SetModelMatrix(modelShader, boxMatrix);
+	boxMaterial.Bind(modelShader);
+	box.Draw();
 
 	//skybox.Draw(*activeCamera);
 }
