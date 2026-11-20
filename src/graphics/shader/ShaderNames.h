@@ -93,6 +93,14 @@ namespace ShaderNames
 			inline constexpr std::string_view Content   = "bitmask"; //1 - normals, 2 - tangents, 4 - bitangents
 		}
 
-		inline constexpr std::string_view DebugView = "debug_view";
+		namespace DepthMaps
+		{
+			inline constexpr std::string_view DrawingRect          = "rect";
+			inline constexpr std::string_view IsPersective         = "perspective";
+			inline constexpr std::string_view PerspectiveNearPlane = "nearPlane";
+			inline constexpr std::string_view PerspectiveFarPlane  = "farPlane";
+			inline constexpr std::string_view DepthMap             = "depthMap";
+			inline constexpr std::string_view CubeFace             = "face";
+		}
 	}
 }

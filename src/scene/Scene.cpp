@@ -100,7 +100,6 @@ void Scene::Render()
 	shadows.Bind(modelShader);
 
 	SetModelMatrix(modelShader, modelMatrix);
-	modelShader.Set(ShaderNames::Debug::DebugView, 0);
 	imported.model.Draw(modelShader);
 
 	modelShader.Set(ShaderNames::Settings::UseAnimation, false);

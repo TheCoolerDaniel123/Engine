@@ -2,6 +2,7 @@
 
 #include "graphics/lighting/DepthTarget.h"
 #include "graphics/shader/ShaderProgram.h"
+#include "graphics/shader/ShaderNames.h"
 
 namespace
 {
@@ -14,6 +15,8 @@ namespace
 		private:
 			GLboolean wasOn;
 	};
+
+	namespace sn = ShaderNames::Debug::DepthMaps;
 }
 
 DepthViewer::DepthViewer(ShaderProgram& planarShader, ShaderProgram& cubeShader): planar(planarShader), cube(cubeShader)
@@ -28,11 +31,11 @@ void DepthViewer::ShowPlanar(const DepthTarget& map, bool perspective, float nea
 	const DepthTestOff guard;
 
 	planar.Use();
-	planar.Set("rect", rect);
-	planar.Set("perspective", perspective);
-	planar.Set("nearPlane", nearPlane);
-	planar.Set("farPlane", farPlane);
-	planar.Set("depthMap", 0);
+	planar.Set(sn::DrawingRect, rect);
+	planar.Set(sn::IsPersective, perspective);
+	planar.Set(sn::PerspectiveNearPlane, nearPlane);
+	planar.Set(sn::PerspectiveFarPlane, farPlane);
+	planar.Set(sn::DepthMap, 0);
 	map.BindTexture(0);
 
 	glBindVertexArray(vao);
@@ -50,7 +53,7 @@ void DepthViewer::ShowCube(const DepthTarget& map, const glm::vec4& rect)
 	const float h = (rect.w - rect.y) / 3.f;
 
 	cube.Use();
-	cube.Set("depthMap", 0);
+	cube.Set(sn::DepthMap, 0);
 	map.BindTexture(0);
 	glBindVertexArray(vao);
 
@@ -58,8 +61,8 @@ void DepthViewer::ShowCube(const DepthTarget& map, const glm::vec4& rect)
 	{
 		const float x = rect.x + cells[face][0] * w;
 		const float y = rect.y + cells[face][1] * h;
-		cube.Set("rect", glm::vec4(x, y, x + w, y + h));
-		cube.Set("face", face);
+		cube.Set(sn::DrawingRect, glm::vec4(x, y, x + w, y + h));
+		cube.Set(sn::CubeFace, face);
 		glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 	}
 	glBindVertexArray(0);

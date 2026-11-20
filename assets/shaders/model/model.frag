@@ -12,8 +12,6 @@ out vec4 FragColor;
 
 #include "includes/material.glsl"
 
-uniform int debug_view; //0 = normal rendering, 1 = final normal as a color
-
 in VS_OUT {
     vec3 FragPos;
     vec3 Normal;
@@ -41,12 +39,6 @@ void main()
         normal = texture(texture_normal1, fs_in.TexCoords).rgb;
         normal = normal * 2.0 - 1.0;
         normal = normalize(fs_in.TBN * normal);
-    }
-
-    if(debug_view == 1)
-    {
-        FragColor = vec4(normal * 0.5 + 0.5, 1.0);
-        return;
     }
 
     vec3 lighting = vec3(0.0f); 
