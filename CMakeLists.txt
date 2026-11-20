@@ -83,7 +83,24 @@ FetchContent_Declare(assimp
 # set(BUILD_SHARED_LIBS ON CACHE BOOL "" FORCE)
 # FetchContent_MakeAvailable(SDL2 SDL2_mixer)
 # set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
-FetchContent_MakeAvailable(glfw glm glew assimp)
+
+# ---------------------------------------------------------------- Bullet 3
+set(BUILD_BULLET2_DEMOS        OFF CACHE BOOL "" FORCE)
+set(BUILD_CPU_DEMOS            OFF CACHE BOOL "" FORCE)
+set(BUILD_OPENGL3_DEMOS        OFF CACHE BOOL "" FORCE)
+set(BUILD_UNIT_TESTS           OFF CACHE BOOL "" FORCE)
+set(BUILD_EXTRAS               OFF CACHE BOOL "" FORCE)
+set(BUILD_BULLET3              OFF CACHE BOOL "" FORCE)
+set(BUILD_PYBULLET             OFF CACHE BOOL "" FORCE)
+set(INSTALL_LIBS               OFF CACHE BOOL "" FORCE)
+set(USE_GRAPHICAL_BENCHMARK    OFF CACHE BOOL "" FORCE)
+set(USE_MSVC_RUNTIME_LIBRARY_DLL ON CACHE BOOL "" FORCE) # match /MD, /MDd
+FetchContent_Declare(bullet3
+    GIT_REPOSITORY https://github.com/bulletphysics/bullet3.git
+    GIT_TAG        3.25
+    GIT_SHALLOW    TRUE)
+
+FetchContent_MakeAvailable(glfw glm glew assimp bullet3)
 
 find_package(OpenGL REQUIRED)
 
@@ -96,7 +113,9 @@ add_executable(Engine ${ENGINE_SOURCES})
 
 target_include_directories(Engine PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/third_party)     # stb/stb_image.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party     # stb/stb_image.h
+    ${bullet3_SOURCE_DIR}/src
+)
 
 target_compile_definitions(Engine PRIVATE
     GLFW_INCLUDE_NONE
@@ -108,6 +127,9 @@ target_link_libraries(Engine PRIVATE
     glfw
     glm::glm
     libglew_static
+    BulletDynamics
+    BulletCollision
+    LinearMath
     # SDL (disabled for now):
     # SDL2::SDL2
     # SDL2::SDL2main

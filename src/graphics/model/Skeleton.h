@@ -6,7 +6,7 @@
 
 #include <glm/mat4x4.hpp>
 
-inline constexpr std::size_t kMaxBones = 100; //keep in sync with MAX_BONES in anim_bone_calc.glsl
+inline constexpr std::size_t kMaxBones = 100; //automatically injected to shaders by ShaderDefines
 
 struct BoneInfo
 {

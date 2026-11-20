@@ -27,6 +27,7 @@ class Camera
 		float Yaw() const { return yaw; }
 		float Pitch() const { return pitch; }
 		float Fov() const { return fov; }
+		float Aspect() const { return aspect; }
 
 	private:
 		void UpdateVectors();

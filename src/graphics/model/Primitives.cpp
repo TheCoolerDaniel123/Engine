@@ -24,7 +24,7 @@ Mesh Primitives::Quad(float s)
 	return Mesh(vertices, indices, VertexAttr::Position | VertexAttr::Normal | VertexAttr::TexCoords);
 }
 
-Mesh Primitives::UnitCube()
+Mesh Primitives::SkyboxCube()
 {
 	const glm::vec3 corners[8] = {
 		{-1, -1, -1}, { 1, -1, -1}, { 1,  1, -1}, {-1,  1, -1},
@@ -45,4 +45,42 @@ Mesh Primitives::UnitCube()
 	};
 
 	return Mesh(vertices, indices, VertexAttr::Position);
+}
+
+Mesh Primitives::Box(const glm::vec3& h)
+{
+	//Right-handed per face: cross(tangent, bitangent) == normal, U runs along the tangent, V along the bitangent
+	struct Face { glm::vec3 normal, tangent, bitangent; };
+	static const Face faces[6] = {
+		{ {  0.f,  0.f,  1.f }, {  1.f,  0.f,  0.f }, { 0.f, 1.f,  0.f } },   // +Z
+		{ {  0.f,  0.f, -1.f }, { -1.f,  0.f,  0.f }, { 0.f, 1.f,  0.f } },   // -Z
+		{ {  1.f,  0.f,  0.f }, {  0.f,  0.f, -1.f }, { 0.f, 1.f,  0.f } },   // +X
+		{ { -1.f,  0.f,  0.f }, {  0.f,  0.f,  1.f }, { 0.f, 1.f,  0.f } },   // -X
+		{ {  0.f,  1.f,  0.f }, {  1.f,  0.f,  0.f }, { 0.f, 0.f, -1.f } },   // +Y
+		{ {  0.f, -1.f,  0.f }, {  1.f,  0.f,  0.f }, { 0.f, 0.f,  1.f } },   // -Y
+	};
+	constexpr float corners[4][2] = { { 0.f, 0.f }, { 1.f, 0.f }, { 1.f, 1.f }, { 0.f, 1.f } };
+
+	std::vector<Vertex> vertices;
+	std::vector<unsigned> indices;
+	vertices.reserve(24);
+	indices.reserve(36);
+
+	for (const Face& f : faces)
+	{
+		const unsigned first = static_cast<unsigned>(vertices.size());
+		for (const auto& c : corners)
+		{
+			Vertex v;
+			v.position = (f.normal + f.tangent * (2.f * c[0] - 1.f) + f.bitangent * (2.f * c[1] - 1.f)) * h;
+			v.normal = f.normal;
+			v.tangent = f.tangent;
+			v.bitangent = f.bitangent;
+			v.uv = { c[0], c[1] };
+			vertices.push_back(v);
+		}
+		indices.insert(indices.end(), { first, first + 1, first + 2, first, first + 2, first + 3 });
+	}
+
+	return Mesh(vertices, indices, VertexAttr::Position | VertexAttr::Normal | VertexAttr::TexCoords | VertexAttr::Tangents);
 }

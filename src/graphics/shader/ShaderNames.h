@@ -9,6 +9,7 @@ namespace ShaderNames
 		inline constexpr std::string_view Model      = "model";
 		inline constexpr std::string_view View       = "view";
 		inline constexpr std::string_view Projection = "projection";
+		inline constexpr std::string_view Normal     = "normalMatrix";
 
 		inline constexpr std::string_view GeneralLightSpace    = "lightSpaceMatrix"; 
 		inline constexpr std::string_view DirLightSpace        = "d_lightSpaceMatrix";
@@ -82,5 +83,16 @@ namespace ShaderNames
 		inline constexpr std::string_view LightCasterPos          = "lightPos";
 		inline constexpr std::string_view LightCasterDir          = "lightDir";
 		inline constexpr std::string_view PointShadowProjFarPlane = "p_far_plane";
+	}
+
+	namespace Debug
+	{
+		namespace Normals
+		{
+			inline constexpr std::string_view Magnitude = "magnitude";
+			inline constexpr std::string_view Content   = "bitmask"; //1 - normals, 2 - tangents, 4 - bitangents
+		}
+
+		inline constexpr std::string_view DebugView = "debug_view";
 	}
 }

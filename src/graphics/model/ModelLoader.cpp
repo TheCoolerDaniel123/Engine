@@ -22,6 +22,7 @@ namespace
 	{
 		const fs::path directory;
 		const bool isObj;
+		const bool skinned;
 		TextureLibrary& textures;
 		ImportedModel& out;
 
@@ -38,7 +39,7 @@ namespace
 			const bool hasNormals = ai->HasNormals();
 			const bool hasUv = ai->HasTextureCoords(0);
 			const bool hasTangents = hasUv && ai->HasTangentsAndBitangents();
-			const bool hasBones = ai->HasBones();
+			const bool hasBones = skinned; //one rigid mesh in a skinned model needs the bone attributes too
 
 			attr::Mask mask = attr::Position;
 			if (hasNormals)  mask |= attr::Normal;
@@ -75,7 +76,7 @@ namespace
 				return;
 			}
 
-			if (hasBones)
+			if (ai->HasBones())
 				ExtractBones(vertices, ai);
 
 			Material material;
@@ -160,7 +161,12 @@ ImportedModel LoadModel(const fs::path& path, TextureLibrary& textures)
 	std::ranges::transform(ext, ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 
 	ImportedModel result;
-	Loader loader{ path.parent_path(), ext == ".obj", textures, result };
+
+	bool skinned = false;
+	for (unsigned i = 0; i < scene->mNumMeshes; ++i)
+		skinned = skinned || scene->mMeshes[i]->HasBones();
+
+	Loader loader{ path.parent_path(), ext == ".obj", skinned, textures, result };
 	loader.ProcessNode(scene->mRootNode, scene);
 
 	if (result.IsAnimated())

@@ -25,6 +25,8 @@ class Window
 		Window(const Window&) = delete;
 		Window& operator=(const Window&) = delete;
 
+		void SetTitle(const std::string& title) { glfwSetWindowTitle(window, title.c_str()); }
+
 	private:
 		GLFWwindow* window;
 

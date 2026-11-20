@@ -12,6 +12,12 @@
 #include "graphics/texture/TextureLibrary.h"
 #include "graphics/lighting/ShadowLimits.h"
 #include "scene/Scene.h"
+#include "core/CountdownTimer.h"
+
+#include "debug_overlay/DebugOptions.h"
+#include "debug_overlay/DebugDraw.h"
+#include "debug_overlay/NormalsViewer.h"
+#include "debug_overlay/DepthViewer.h"
 
 class Application
 {
@@ -39,6 +45,19 @@ class Application
         ShaderLibrary shaders;
         TextureLibrary textures;
         ShadowLimits shadowLimits;
+
+        //---debug---
+        DebugOptions debugOptions;
+  
+        std::unique_ptr<DebugDraw> debugDraw;
+        std::unique_ptr<DepthViewer> depthViewer;
+        std::unique_ptr<NormalsViewer> normalsViewer;
+        
+        std::string baseTitle;
+        CountdownTimer statsTimer{ 1.f, true };
+        unsigned statsFrames = 0;
+        //-----------
+
         std::unique_ptr<Scene> scene;
         Clock clock;
 };

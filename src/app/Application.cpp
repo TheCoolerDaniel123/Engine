@@ -14,7 +14,7 @@ namespace
 	}
 }
 
-Application::Application(const Config& cfg) :
+Application::Application(const Config& cfg):
 	window(cfg.width, cfg.height, cfg.title, cfg.fullscreen),
 	input(window),
 	shaders(cfg.assetsPath / "shaders"),
@@ -24,9 +24,12 @@ Application::Application(const Config& cfg) :
 	if (glewInit() != GLEW_OK) throw std::runtime_error("glewInit failed");
 	
 	shadowLimits = QueryShadowLimits();
-	shaders.SetDefines(LightingDefines(shadowLimits));
+	ShaderDefines defines = LightingDefines(shadowLimits);
+	defines.emplace_back("MAX_BONES", std::to_string(kMaxBones));
+	shaders.SetDefines(defines);
 
-	shaders.Load("model", { "model/model.vert", "model/model.frag" });
+	//shaders.Load("model", { "model/model.vert", "model/model.frag" });
+	shaders.Load("model", { "model/model_alt.vert", "model/model.frag" });
 	shaders.Load("skybox", { "skybox/skybox.vert", "skybox/skybox.frag" });
 	shaders.Load("shadow_dir", {
 		"shadow_mapping/direct_mapping.vert",
@@ -35,6 +38,26 @@ Application::Application(const Config& cfg) :
 		"shadow_mapping/omnidir_mapping.vert",
 		"shadow_mapping/omnidir_mapping.frag",
 		"shadow_mapping/omnidir_mapping.geom" });
+
+	//---debug---
+	shaders.Load("debug_normals", {
+		"debug_draw/display_normals/display_normals.vert",
+		"debug_draw/display_normals/display_normals.frag",
+		"debug_draw/display_normals/display_normals.geom" });
+	shaders.Load("debug_lines", {
+		"debug_draw/lines/lines.vert",
+		"debug_draw/lines/lines.frag" });
+	shaders.Load("debug_depth_2d", {
+		"debug_draw/shadow_maps/quad.vert",
+		"debug_draw/shadow_maps/depth_2d.frag" });
+	shaders.Load("debug_depth_cube", {
+		"debug_draw/shadow_maps/quad.vert",
+		"debug_draw/shadow_maps/depth_cube.frag" });
+	debugDraw = std::make_unique<DebugDraw>(shaders.Get("debug_lines"));
+	normalsViewer = std::make_unique<NormalsViewer>(shaders.Get("debug_normals"));
+	depthViewer = std::make_unique<DepthViewer>(shaders.Get("debug_depth_2d"), shaders.Get("debug_depth_cube"));
+	baseTitle = cfg.title;
+	//-----------
 
 	glEnable(GL_DEPTH_TEST);
 	
@@ -62,8 +85,7 @@ void Application::Run()
 {
 	while (!window.Closing())
 	{
-		//const float realDt = clock.NewFrame();
-		clock.NewFrame();
+		const float realDt = clock.NewFrame();
 		const float scaledDt = clock.ScaledDelta();
 
 		input.PollEvents();
@@ -72,6 +94,16 @@ void Application::Run()
 		Update(scaledDt);
 		Render();
 
+		//---debug---
+		++statsFrames;
+		if (statsTimer.Update(realDt))
+		{
+			if (debugOptions.stats)
+				window.SetTitle(std::format("{} | {} FPS, {:.2f} ms", baseTitle, statsFrames, 1000.f / statsFrames));
+			statsFrames = 0;
+		}
+		//-----------
+
 		input.EndFrame();
 		window.SwapBuffers();
 	}
@@ -79,10 +111,19 @@ void Application::Run()
 
 void Application::ProcessInput()
 {
-	if (input.KeyPressed(GLFW_KEY_ESCAPE))
-		glfwSetWindowShouldClose(window.Handle(), GLFW_TRUE);
-	if (input.KeyPressed(GLFW_KEY_TAB))
-		input.ToggleCursorCaptured();
+	if (input.KeyPressed(GLFW_KEY_ESCAPE)) glfwSetWindowShouldClose(window.Handle(), GLFW_TRUE);
+	if (input.KeyPressed(GLFW_KEY_TAB)) input.ToggleCursorCaptured();
+
+	//---debug---
+	if (input.KeyPressed(GLFW_KEY_F1)) debugOptions.normals = !debugOptions.normals;
+	if (input.KeyPressed(GLFW_KEY_F2)) debugOptions.lights = !debugOptions.lights;
+	if (input.KeyPressed(GLFW_KEY_F3)) debugOptions.shadowMap = (debugOptions.shadowMap + 1) % (scene->ShadowMapCount() + 1);
+	if (input.KeyPressed(GLFW_KEY_F11))
+	{
+		debugOptions.stats = !debugOptions.stats;
+		if (!debugOptions.stats)
+			window.SetTitle(baseTitle);
+	}
 }
 
 void Application::Update(float dt)
@@ -95,4 +136,13 @@ void Application::Render()
 	glClearColor(0.25f, 0.5f, 0.3f, 1.0f);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 	scene->Render();
+
+	//---debug---
+	if (debugOptions.NeedsWorldPass())
+	{
+		scene->RenderDebug(*debugDraw, *normalsViewer, debugOptions);
+		debugDraw->Flush(scene->ActiveCamera());
+	}
+	if (debugOptions.NeedsOverlay())
+		scene->RenderOverlay(*depthViewer, debugOptions);
 }

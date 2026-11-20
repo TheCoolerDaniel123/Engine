@@ -3,6 +3,12 @@
 #include "graphics/shader/ShaderNames.h"
 #include "graphics/texture/TextureLibrary.h"
 #include "graphics/model/Primitives.h"
+#include "graphics/model/ModelUniforms.h"
+
+#include "debug_overlay/DebugOptions.h"
+#include "debug_overlay/DebugDraw.h"
+#include "debug_overlay/DepthViewer.h"
+#include "debug_overlay/NormalsViewer.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -37,6 +43,8 @@ Scene::Scene(ShaderLibrary& shaders, TextureLibrary& textures, const ShadowLimit
 
 	SpotLight flashlight;
 	flashlight.SetCone(12.5f, 17.5f);
+	flashlight.position = glm::vec3(0.f, 2.f, 0.f);
+	flashlight.direction = glm::vec3(0.0f, 0.0f, -1.0f);
 	lights.spot.push_back(flashlight);
 
 	floorMaterial.AddTexture(TextureRole::Diffuse, textures.Load2D("test/wood.jpg", { .flipVertically = true }));
@@ -61,13 +69,14 @@ void Scene::Update(float dt, const InputHandler& input)
 {
 	freeCtrl.Update(freeCamera, input, dt);
 
-	if (lights.spot.size())
+	if (lights.spot.size() && 0)
 	{
 		lights.spot[0].position = activeCamera->Position() + activeCamera->Right();
 		lights.spot[0].direction = activeCamera->Front();
 	}
 
 	if (animator) animator->Update(dt);
+	//physics.Step(dt);
 }
 
 void Scene::Render()
@@ -90,18 +99,70 @@ void Scene::Render()
 	lights.Upload(modelShader);
 	shadows.Bind(modelShader);
 
-	modelShader.Set(ShaderNames::Matrices::Model, modelMatrix);
+	SetModelMatrix(modelShader, modelMatrix);
+	modelShader.Set(ShaderNames::Debug::DebugView, 0);
 	imported.model.Draw(modelShader);
 
 	modelShader.Set(ShaderNames::Settings::UseAnimation, false);
 
-	modelShader.Set(ShaderNames::Matrices::Model, floorMatrix);
+	SetModelMatrix(modelShader, floorMatrix);
 	floorMaterial.Bind(modelShader);
 	floor.Draw();
 
-	modelShader.Set(ShaderNames::Matrices::Model, wallMatrix);
+	SetModelMatrix(modelShader, wallMatrix);
 	wallMaterial.Bind(modelShader);
 	wall.Draw();
 
 	//skybox.Draw(*activeCamera);
+}
+
+void Scene::RenderDebug(DebugDraw& debug, const NormalsViewer& normals, const DebugOptions& options)
+{
+	if (options.normals)
+	{
+		normals.Draw(*activeCamera, modelMatrix, imported.model, animator.get());
+		debug.Axes(modelMatrix, 1.f);
+	}
+
+	if (options.lights)
+	{
+		for (const PointLight& l : lights.point)
+			debug.Sphere(l.position, 0.15f, l.diffuse);
+
+		for (const SpotLight& l : lights.spot)
+			debug.Cone(l.position, l.direction, 2.f, std::acos(l.outerCutOff), l.diffuse);
+
+		if (lights.dir)
+			debug.Frustum(shadows.DirLightSpace(), glm::vec3(1.f, 1.f, 0.f)); //the sun's shadow volume
+		for (const glm::mat4& m : shadows.SpotLightSpaces())
+			debug.Frustum(m, glm::vec3(0.f, 1.f, 1.f));
+	}
+}
+
+void Scene::RenderOverlay(DepthViewer& viewer, const DebugOptions& options)
+{
+	const float aspect = activeCamera->Aspect();
+	constexpr float margin = -0.98f, height = 0.6f; //NDC: 0.3 of the window height
+	const glm::vec4 square(margin, margin, margin + height / aspect, margin + height);
+	const glm::vec4 cross(margin, margin, margin + height * 4.f / 3.f / aspect, margin + height);
+
+	int index = options.shadowMap - 1; //0 = the sun
+	if (index == 0)
+	{
+		viewer.ShowPlanar(shadows.DirMap(), false, 0.f, 0.f, square);
+		return;
+	}
+	--index;
+
+	const auto& spots = shadows.SpotMaps();
+	if (index < static_cast<int>(spots.size()))
+	{
+		viewer.ShowPlanar(spots[index], true, shadows.params.spot.nearPlane, shadows.params.spot.farPlane, square);
+		return;
+	}
+	index -= static_cast<int>(spots.size());
+
+	const auto& points = shadows.PointMaps();
+	if (index < static_cast<int>(points.size()))
+		viewer.ShowCube(points[index], cross);
 }

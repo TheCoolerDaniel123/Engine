@@ -57,6 +57,13 @@ class ShadowRenderer
 		//The shader must be in use. Sets every shadow sampler (unused slots get placeholders).
 		void Bind(const ShaderProgram& shader) const;
 
+		//for debug draw purposes
+		const glm::mat4& DirLightSpace() const { return dirMatrix; }
+		const std::vector<glm::mat4>& SpotLightSpaces() const { return spotMatrices; }
+		const DepthTarget& DirMap() const { return dirMap; }
+		const std::vector<DepthTarget>& SpotMaps() const { return spotMaps; }
+		const std::vector<DepthTarget>& PointMaps() const { return pointMaps; }
+
 	private:
 		ShaderProgram& dirDepth;
 		ShaderProgram& omniDepth;

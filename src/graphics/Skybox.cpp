@@ -11,7 +11,7 @@
 Skybox::Skybox(ShaderProgram& s, std::shared_ptr<Texture> map):
 	shader(s),
 	cubemap(std::move(map)),
-	cube(Primitives::UnitCube())
+	cube(Primitives::SkyboxCube())
 {
 	if (!cubemap || cubemap->Target() != GL_TEXTURE_CUBE_MAP)
 		throw std::invalid_argument("Skybox needs a cube map texture");

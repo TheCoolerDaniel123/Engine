@@ -4,6 +4,7 @@
 #include "includes/vertex_layout.glsl"
 #include "includes/anim_bone_calc.glsl"
 
+
 uniform mat4 projection;
 uniform mat4 view;
 uniform mat4 model;
