@@ -2,6 +2,13 @@
 #include "graphics/lighting/ShadowLimits.h"
 #include "core/Log.h"
 
+#include "debug_overlay/DebugOptions.h"
+#include "debug_overlay/DebugDraw.h"
+#include "debug_overlay/DepthViewer.h"
+#include "debug_overlay/NormalsViewer.h"
+#include "debug_overlay/PhysicsDebugDraw.h"
+#include "debug_overlay/DebugTools.h"
+
 #include <stdexcept>
 #include <format>
 
@@ -53,9 +60,11 @@ Application::Application(const Config& cfg):
 	shaders.Load("debug_depth_cube", {
 		"debug_draw/shadow_maps/quad.vert",
 		"debug_draw/shadow_maps/depth_cube.frag" });
+
 	debugDraw = std::make_unique<DebugDraw>(shaders.Get("debug_lines"));
 	normalsViewer = std::make_unique<NormalsViewer>(shaders.Get("debug_normals"));
 	depthViewer = std::make_unique<DepthViewer>(shaders.Get("debug_depth_2d"), shaders.Get("debug_depth_cube"));
+	physicsDebug = std::make_unique<PhysicsDebugDraw>(*debugDraw);
 	baseTitle = cfg.title;
 	//-----------
 
@@ -118,6 +127,8 @@ void Application::ProcessInput()
 	if (input.KeyPressed(GLFW_KEY_F1)) debugOptions.normals = !debugOptions.normals;
 	if (input.KeyPressed(GLFW_KEY_F2)) debugOptions.lights = !debugOptions.lights;
 	if (input.KeyPressed(GLFW_KEY_F3)) debugOptions.shadowMap = (debugOptions.shadowMap + 1) % (scene->ShadowMapCount() + 1);
+	if (input.KeyPressed(GLFW_KEY_F4)) debugOptions.physics = (debugOptions.physics + 1) % 3;
+	if (input.KeyPressed(GLFW_KEY_F5)) debugOptions.xray = !debugOptions.xray;
 	if (input.KeyPressed(GLFW_KEY_F11))
 	{
 		debugOptions.stats = !debugOptions.stats;
@@ -140,9 +151,12 @@ void Application::Render()
 	//---debug---
 	if (debugOptions.NeedsWorldPass())
 	{
-		scene->RenderDebug(*debugDraw, *normalsViewer, debugOptions);
-		debugDraw->Flush(scene->ActiveCamera());
+		DebugTools tools{ *debugDraw, *normalsViewer, *physicsDebug };
+		scene->RenderDebug(tools, debugOptions);
+		debugDraw->Flush(scene->ActiveCamera(), !debugOptions.xray);
 	}
 	if (debugOptions.NeedsOverlay())
 		scene->RenderOverlay(*depthViewer, debugOptions);
 }
+
+Application::~Application() {}

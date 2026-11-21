@@ -4,18 +4,10 @@
 #include "graphics/shader/ShaderProgram.h"
 #include "graphics/shader/ShaderNames.h"
 
+#include "ScopedDepthTest.h"
+
 namespace
 {
-	//Keeps the state of the frame: the overlay must not leave depth testing disabled.
-	class DepthTestOff
-	{
-		public:
-			DepthTestOff() : wasOn(glIsEnabled(GL_DEPTH_TEST)) { glDisable(GL_DEPTH_TEST); }
-			~DepthTestOff() { if (wasOn) glEnable(GL_DEPTH_TEST); }
-		private:
-			GLboolean wasOn;
-	};
-
 	namespace sn = ShaderNames::Debug::DepthMaps;
 }
 
@@ -28,7 +20,7 @@ DepthViewer::~DepthViewer() { glDeleteVertexArrays(1, &vao); }
 
 void DepthViewer::ShowPlanar(const DepthTarget& map, bool perspective, float nearPlane, float farPlane, const glm::vec4& rect)
 {
-	const DepthTestOff guard;
+	const ScopedDepthTest guard(false);
 
 	planar.Use();
 	planar.Set(sn::DrawingRect, rect);
@@ -45,7 +37,7 @@ void DepthViewer::ShowPlanar(const DepthTarget& map, bool perspective, float nea
 
 void DepthViewer::ShowCube(const DepthTarget& map, const glm::vec4& rect)
 {
-	const DepthTestOff guard;
+	const ScopedDepthTest guard(false);
 
 	//column and row of every face in the cross (row 0 is the bottom): +X -X +Y -Y +Z -Z
 	static constexpr int cells[6][2] = { { 2, 1 }, { 0, 1 }, { 1, 2 }, { 1, 0 }, { 1, 1 }, { 3, 1 } };

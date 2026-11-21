@@ -21,10 +21,9 @@ class ShaderProgram;
 class TextureLibrary;
 class Texture;
 
-class DebugOptions;
-class DebugDraw;
+struct DebugOptions;
+struct DebugTools;
 class DepthViewer;
-class NormalsViewer;
 
 class Scene
 {
@@ -41,7 +40,7 @@ class Scene
 		const Camera& ActiveCamera() const { return *activeCamera; }
 
 		//---debug---
-		void RenderDebug(DebugDraw& debug, const NormalsViewer& normals, const DebugOptions& options);
+		void RenderDebug(DebugTools& tools, const DebugOptions& options);
 		void RenderOverlay(DepthViewer& viewer, const DebugOptions& options);
 		int ShadowMapCount() const { return 1 + static_cast<int>(shadows.SpotMaps().size() + shadows.PointMaps().size()); }
 

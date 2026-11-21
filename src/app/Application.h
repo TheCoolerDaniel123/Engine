@@ -15,9 +15,11 @@
 #include "core/CountdownTimer.h"
 
 #include "debug_overlay/DebugOptions.h"
-#include "debug_overlay/DebugDraw.h"
-#include "debug_overlay/NormalsViewer.h"
-#include "debug_overlay/DepthViewer.h"
+
+class DebugDraw;
+class PhysicsDebugDraw;
+class NormalsViewer;
+class DepthViewer;
 
 class Application
 {
@@ -31,6 +33,7 @@ class Application
         };
 
         explicit Application(const Config& cfg);
+        ~Application();
         void Run();
 
     private:
@@ -50,6 +53,7 @@ class Application
         DebugOptions debugOptions;
   
         std::unique_ptr<DebugDraw> debugDraw;
+        std::unique_ptr<PhysicsDebugDraw> physicsDebug;
         std::unique_ptr<DepthViewer> depthViewer;
         std::unique_ptr<NormalsViewer> normalsViewer;
         

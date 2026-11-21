@@ -9,6 +9,8 @@
 #include "graphics/shader/ShaderNames.h"
 #include "graphics/shader/ShaderProgram.h"
 
+#include "ScopedDepthTest.h"
+
 DebugDraw::DebugDraw(ShaderProgram& lineShader) : shader(lineShader)
 {
 	glGenVertexArrays(1, &vao);
@@ -113,9 +115,7 @@ void DebugDraw::Flush(const Camera& camera, bool depthTest)
 	if (vertices.empty())
 		return;
 
-	const GLboolean depthWasOn = glIsEnabled(GL_DEPTH_TEST);
-	if (!depthTest)
-		glDisable(GL_DEPTH_TEST);
+	const ScopedDepthTest guard(depthTest);
 
 	shader.Use();
 	shader.Set(ShaderNames::Matrices::View, camera.View());
@@ -128,9 +128,6 @@ void DebugDraw::Flush(const Camera& camera, bool depthTest)
 		vertices.data(), GL_STREAM_DRAW); //the buffer is rewritten every frame
 	glDrawArrays(GL_LINES, 0, static_cast<GLsizei>(vertices.size()));
 	glBindVertexArray(0);
-
-	if (!depthTest && depthWasOn)
-		glEnable(GL_DEPTH_TEST);
 
 	vertices.clear(); //the capacity stays, so steady-state frames do not allocate
 }

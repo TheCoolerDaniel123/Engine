@@ -5,10 +5,12 @@
 #include "graphics/model/Primitives.h"
 #include "graphics/model/ModelUniforms.h"
 
-#include "debug_overlay/DebugOptions.h"
 #include "debug_overlay/DebugDraw.h"
+#include "debug_overlay/DebugOptions.h"
+#include "debug_overlay/DebugTools.h"
 #include "debug_overlay/DepthViewer.h"
 #include "debug_overlay/NormalsViewer.h"
+#include "debug_overlay/PhysicsDebugDraw.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -146,26 +148,33 @@ void Scene::Render()
 	//skybox.Draw(*activeCamera);
 }
 
-void Scene::RenderDebug(DebugDraw& debug, const NormalsViewer& normals, const DebugOptions& options)
+void Scene::RenderDebug(DebugTools& tools, const DebugOptions& options)
 {
 	if (options.normals)
 	{
-		normals.Draw(*activeCamera, modelMatrix, imported.model, animator.get());
-		debug.Axes(modelMatrix, 1.f);
+		tools.normals.Draw(*activeCamera, modelMatrix, imported.model, animator.get());
+		tools.lines.Axes(modelMatrix, 1.f);
 	}
 
 	if (options.lights)
 	{
 		for (const PointLight& l : lights.point)
-			debug.Sphere(l.position, 0.15f, l.diffuse);
+			tools.lines.Sphere(l.position, 0.15f, l.diffuse);
 
 		for (const SpotLight& l : lights.spot)
-			debug.Cone(l.position, l.direction, 2.f, std::acos(l.outerCutOff), l.diffuse);
+			tools.lines.Cone(l.position, l.direction, 2.f, std::acos(l.outerCutOff), l.diffuse);
 
 		if (lights.dir)
-			debug.Frustum(shadows.DirLightSpace(), glm::vec3(1.f, 1.f, 0.f)); //the sun's shadow volume
+			tools.lines.Frustum(shadows.DirLightSpace(), glm::vec3(1.f, 1.f, 0.f)); //the sun's shadow volume
 		for (const glm::mat4& m : shadows.SpotLightSpaces())
-			debug.Frustum(m, glm::vec3(0.f, 1.f, 1.f));
+			tools.lines.Frustum(m, glm::vec3(0.f, 1.f, 1.f));
+	}
+
+	if (options.physics > 0)
+	{
+		tools.physics.Draw(
+			physics,
+			options.physics == 1 ? PhysicsDebugDraw::Detail::Shapes : PhysicsDebugDraw::Detail::Everything);
 	}
 }
 
