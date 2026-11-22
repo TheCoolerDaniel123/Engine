@@ -10,10 +10,8 @@
 #include "graphics/lighting/Light.h"
 #include "graphics/lighting/ShadowLimits.h"
 #include "graphics/lighting/ShadowRenderer.h"
-#include "animation/Animator.h"
 
 #include "physics/PhysicsWorld.h"
-#include "objects/SceneObject.h"
 
 class ShaderLibrary;
 class ShaderProgram;
@@ -24,6 +22,9 @@ struct DebugOptions;
 struct DebugTools;
 class DepthViewer;
 
+class SceneObject;
+class AnimatedObject;
+
 class Scene
 {
 	public:
@@ -33,6 +34,7 @@ class Scene
 
 		Scene(const Scene&) = delete;
 		Scene& operator=(const Scene&) = delete;
+		~Scene();
 
 		void OnResize(int w, int h);
 		void Update(float dt, const InputHandler& input);
@@ -54,12 +56,9 @@ class Scene
 
 		ShaderProgram& modelShader;
 
-		std::shared_ptr<const Model> imported;
-		glm::mat4 modelMatrix;
-		std::unique_ptr<Animator> animator;
-
-		std::vector<std::unique_ptr<SceneObject>> objects; 
+		AnimatedObject* mutant = nullptr;
 		SceneObject* testBox = nullptr;
+		std::vector<std::unique_ptr<SceneObject>> objects;
 
 		LightSet lights;
 		ShadowRenderer shadows;

@@ -10,27 +10,27 @@
 
 class ShaderProgram;
 
-//Playback state of one animated object.
+//Playback state of one animated object
 class Animator
 {
 	public:
-		//`bones` is ImportedModel::bones. Throws std::length_error if the model has more than kMaxBones bones.
+		//`bones` is Model::bones. Throws std::length_error if the model has more than kMaxBones bones
 		explicit Animator(const BoneMap& boneMap);
 
 		void Play(std::shared_ptr<const Animation> next, bool loopAnimation = true);
 
-		//dt in seconds. Pass the scaled delta, so pause and slow motion work without any extra code here.
+		//dt in seconds. Pass the scaled delta, so pause works without any extra code here
 		void Update(float dt);
 
 		bool Finished() const { return finished; }
 		float TimeSeconds() const;
 		const std::vector<glm::mat4>& FinalMatrices() const { return finalMatrices; }
 
-		//The shader must be in use. Sets has_anim = true and the bone matrices (one call for the whole array).
+		//The shader must be in use. Sets has_anim = true and the bone matrices (one call for the whole array)
 		void Upload(const ShaderProgram& shader) const;
 
 	private:
-		//The hierarchy is flattened once in Play(): parents always come before their children.
+		//The hierarchy is flattened once in Play(): parents always come before their children
 		struct Node
 		{
 			int parent;

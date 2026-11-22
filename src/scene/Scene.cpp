@@ -8,6 +8,9 @@
 #include "graphics/model/Primitives.h"
 #include "graphics/model/ModelUniforms.h" //
 
+#include "objects/SceneObject.h"
+#include "objects/AnimatedObject.h"
+
 #include "debug_overlay/DebugDraw.h"
 #include "debug_overlay/DebugOptions.h"
 #include "debug_overlay/DebugTools.h"
@@ -37,11 +40,6 @@ Scene::Scene(
 	const ShadowLimits& shadowLimits, int w, int h)
 	:
 	modelShader(shaders.Get("model")),
-	imported(models.Load("test/mutant/mutant.dae")),
-	modelMatrix(
-		glm::translate(glm::mat4(1.f), glm::vec3(0.f, 0.f, -4.f))*
-		glm::rotate(glm::mat4(1.f), glm::radians(-90.f), glm::vec3(0.f, 1.f, 0.f))*
-		glm::scale(glm::mat4(1.f), glm::vec3(4.f))),
 	shadows(shaders.Get("shadow_dir"), shaders.Get("shadow_omni"), shadowLimits),
 	skybox(
 		shaders.Get("skybox"),
@@ -63,30 +61,38 @@ Scene::Scene(
 	flashlight.direction = glm::vec3(0.0f, 0.0f, -1.0f);
 	lights.spot.push_back(flashlight);
 
-	if (imported->IsAnimated())
-	{
-		animator = std::make_unique<Animator>(imported->Bones());
-		animator->Play(std::make_shared<const Animation>(Animation::Load("assets/models/test/mutant/Boxing.dae")));
-	}
+	//mutant
+	auto object = std::make_unique<AnimatedObject>(physics,
+		SceneObject::Desc{
+			.position = { 0.f, 0.f, -4.f },
+			.visual = {
+			.model = models.Load("test/mutant/mutant.dae"),
+			.rotation = glm::angleAxis(glm::radians(-90.f), glm::vec3(0.f, 1.f, 0.f)),
+			.scale = glm::vec3(4.f) } },
+		std::make_shared<const Animation>(Animation::Load("assets/models/test/mutant/Boxing.dae")));
+	mutant = object.get();
+	objects.push_back(std::move(object));
 
 	//floor
-	objects.push_back(std::make_unique<SceneObject>(physics, SceneObject::Desc{
-		.body = RigidBody::Desc{
+	objects.push_back(std::make_unique<SceneObject>(physics,
+		SceneObject::Desc{
+			.body = RigidBody::Desc{
 			.shape = CollisionShape::StaticPlane({ 0.f, 1.f, 0.f }, 0.f),
 			.type = BodyType::Static,
 			.restitution = 0.5f },
-		.visual = {
-			.model = Model::Single(Primitives::Quad(10.f),
-				DiffuseMaterial(textures.Load2D("test/wood.jpg", {.flipVertically = true }))),
-			.rotation = glm::angleAxis(glm::radians(-90.f), glm::vec3(1.f, 0.f, 0.f)),
-			.castsShadow = false } }));
+			.visual = {
+				.model = Model::Single(Primitives::Quad(10.f),
+					DiffuseMaterial(textures.Load2D("test/wood.jpg", {.flipVertically = true }))),
+				.rotation = glm::angleAxis(glm::radians(-90.f), glm::vec3(1.f, 0.f, 0.f)),
+				.castsShadow = false } }));
 
 	//wall
-	objects.push_back(std::make_unique<SceneObject>(physics, SceneObject::Desc{
-		.position = { 0.f, 0.f, -10.f },
-		.visual = {
-			.model = Model::Single(Primitives::Quad(10.f), DiffuseMaterial(textures.Load2D("test/wall.jpg", {.flipVertically = true }))),
-			.castsShadow = false } }));
+	objects.push_back(std::make_unique<SceneObject>(physics,
+		SceneObject::Desc{
+			.position = { 0.f, 0.f, -10.f },
+			.visual = {
+				.model = Model::Single(Primitives::Quad(10.f), DiffuseMaterial(textures.Load2D("test/wall.jpg", {.flipVertically = true }))),
+				.castsShadow = false } }));
 
 	//falling box
 	auto box = std::make_unique<SceneObject>(physics, SceneObject::Desc{
@@ -123,7 +129,6 @@ void Scene::Update(float dt, const InputHandler& input)
 	if (input.KeyPressed(GLFW_KEY_R)) testBox->Teleport(kBoxStart, kBoxStartRotation);
 
 	for (const auto& o : objects) o->Update(dt);
-	if (animator) animator->Update(dt);
 	physics.Step(dt);
 }
 
@@ -131,11 +136,6 @@ void Scene::Render()
 {
 	shadows.Render(lights, [this](const ShaderProgram& depth)
 		{
-			depth.Set(ShaderNames::Matrices::Model, modelMatrix);
-			if (animator) animator->Upload(depth);
-			else depth.Set(ShaderNames::Settings::UseAnimation, false);
-			imported->DrawGeometry();
-
 			for (const auto& o : objects) o->DrawShadow(depth);
 		});
 
@@ -144,14 +144,9 @@ void Scene::Render()
 	modelShader.Set(ShaderNames::Matrices::Projection, activeCamera->Projection());
 	modelShader.Set(ShaderNames::Lighting::Uniforms::ViewPos, activeCamera->Position());
 	modelShader.Set(ShaderNames::Settings::UseLighting, true);
-	if (animator) animator->Upload(modelShader);
-	else modelShader.Set(ShaderNames::Settings::UseAnimation, false);
-
+	
 	lights.Upload(modelShader);
 	shadows.Bind(modelShader);
-
-	SetModelMatrix(modelShader, modelMatrix);
-	imported->Draw(modelShader);
 
 	for (const auto& o : objects) o->Draw(modelShader);
 
@@ -162,8 +157,8 @@ void Scene::RenderDebug(DebugTools& tools, const DebugOptions& options)
 {
 	if (options.normals)
 	{
-		tools.normals.Draw(*activeCamera, modelMatrix, *(imported.get()), animator.get()); //TODO change when AnimObject is added
-		tools.lines.Axes(modelMatrix, 1.f);
+		tools.normals.Draw(*activeCamera, mutant->ModelMatrix(), *mutant->GetVisual().model, &mutant->GetAnimator());
+		tools.lines.Axes(mutant->ModelMatrix(), 1.f);
 	}
 
 	if (options.lights)
@@ -215,3 +210,5 @@ void Scene::RenderOverlay(DepthViewer& viewer, const DebugOptions& options)
 	if (index < static_cast<int>(points.size()))
 		viewer.ShowCube(points[index], cross);
 }
+
+Scene::~Scene() {}
