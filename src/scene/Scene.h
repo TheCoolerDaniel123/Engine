@@ -6,7 +6,6 @@
 #include "input/InputHandler.h"
 #include "camera/Camera.h"
 #include "camera/FreeCameraController.h"
-#include "graphics/model/ModelLoader.h"
 #include "graphics/Skybox.h"
 #include "graphics/lighting/Light.h"
 #include "graphics/lighting/ShadowLimits.h"
@@ -14,12 +13,12 @@
 #include "animation/Animator.h"
 
 #include "physics/PhysicsWorld.h"
-#include "physics/RigidBody.h"
+#include "objects/SceneObject.h"
 
 class ShaderLibrary;
 class ShaderProgram;
 class TextureLibrary;
-class Texture;
+class ModelLibrary;
 
 struct DebugOptions;
 struct DebugTools;
@@ -28,7 +27,9 @@ class DepthViewer;
 class Scene
 {
 	public:
-		Scene(ShaderLibrary& shaders, TextureLibrary& textures, const ShadowLimits& shadowLimits, int framebufferWidth, int framebufferHeight);
+		Scene(
+			ShaderLibrary& shaders, TextureLibrary& textures, ModelLibrary& models,
+			const ShadowLimits& shadowLimits, int framebufferWidth, int framebufferHeight);
 
 		Scene(const Scene&) = delete;
 		Scene& operator=(const Scene&) = delete;
@@ -53,22 +54,12 @@ class Scene
 
 		ShaderProgram& modelShader;
 
-		ImportedModel imported;
+		std::shared_ptr<const Model> imported;
 		glm::mat4 modelMatrix;
 		std::unique_ptr<Animator> animator;
 
-		Mesh floor;
-		Material floorMaterial;
-		glm::mat4 floorMatrix;
-
-		Mesh wall;
-		Material wallMaterial;
-		glm::mat4 wallMatrix;
-
-		RigidBody floorBody; //static plane at y = 0, collider only
-		Mesh box;
-		Material boxMaterial;
-		RigidBody boxBody; //dynamic test cube
+		std::vector<std::unique_ptr<SceneObject>> objects; 
+		SceneObject* testBox = nullptr;
 
 		LightSet lights;
 		ShadowRenderer shadows;

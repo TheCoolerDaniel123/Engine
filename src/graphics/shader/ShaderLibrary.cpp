@@ -14,7 +14,7 @@ ShaderProgram& ShaderLibrary::Load(
 	std::vector<std::filesystem::path> fullPaths;
 	fullPaths.reserve(stages.size());
 	for (const auto& stage : stages)
-		fullPaths.push_back(root / stage);
+		fullPaths.push_back((root / stage).lexically_normal());
 
 	//build first: if it throws, an already loaded shader with this name stays untouched
 	auto program = std::make_unique<ShaderProgram>(fullPaths, root, preprocess, defines);

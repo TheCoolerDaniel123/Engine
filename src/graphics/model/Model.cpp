@@ -23,3 +23,10 @@ void Model::SetSpecular(const glm::vec3& specular, float shininess)
 		part.material.shininess = shininess;
 	}
 }
+
+std::shared_ptr<const Model> Model::Single(Mesh mesh, Material material)
+{
+	auto model = std::make_shared<Model>();
+	model->AddPart(std::move(mesh), std::move(material));
+	return model;
+}

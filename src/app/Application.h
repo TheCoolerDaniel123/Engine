@@ -8,8 +8,11 @@
 #include "core/Window.h"
 #include "input/InputHandler.h"
 #include "core/Clock.h"
+
 #include "graphics/shader/ShaderLibrary.h"
 #include "graphics/texture/TextureLibrary.h"
+#include "graphics/model/ModelLibrary.h"
+
 #include "graphics/lighting/ShadowLimits.h"
 #include "scene/Scene.h"
 #include "core/CountdownTimer.h"
@@ -45,8 +48,11 @@ class Application
         GlfwContext glfw; //init while constructed
         Window window;
         InputHandler input;
+
         ShaderLibrary shaders;
         TextureLibrary textures;
+        ModelLibrary models;
+
         ShadowLimits shadowLimits;
 
         //---debug---

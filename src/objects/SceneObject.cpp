@@ -1,0 +1,73 @@
+#include "objects/SceneObject.h"
+
+#include <utility>
+
+#include <glm/gtc/matrix_transform.hpp>
+
+#include "graphics/model/ModelUniforms.h"
+#include "graphics/shader/ShaderNames.h"
+#include "graphics/shader/ShaderProgram.h"
+
+SceneObject::SceneObject(PhysicsWorld& world, Desc desc):
+	position(desc.position), rotation(desc.rotation), visual(std::move(desc.visual))
+{
+	if (!desc.body) return;
+
+	RigidBody::Desc bodyDesc = *desc.body;
+	bodyDesc.position = position;
+	bodyDesc.rotation = rotation;
+	body.emplace(world, bodyDesc);
+	body->Native().setUserPointer(this); //always a SceneObject*, see FromBody
+}
+
+glm::vec3 SceneObject::Position() const { return body ? body->Position() : position; }
+glm::quat SceneObject::Rotation() const { return body ? body->Rotation() : rotation; }
+
+glm::mat4 SceneObject::PoseMatrix() const
+{
+	if (body) return body->Matrix();
+	return glm::translate(glm::mat4(1.f), position) * glm::mat4_cast(rotation);
+}
+
+glm::mat4 SceneObject::ModelMatrix() const
+{
+	return PoseMatrix()
+		* glm::translate(glm::mat4(1.f), visual.offset)
+		* glm::mat4_cast(visual.rotation)
+		* glm::scale(glm::mat4(1.f), visual.scale);
+}
+
+void SceneObject::Teleport(const glm::vec3& p, const glm::quat& r)
+{
+	if (body) body->SetTransform(p, r);
+	else { position = p; rotation = r; }
+}
+
+void SceneObject::Move(const glm::vec3& p, const glm::quat& r)
+{
+	if (body) body->MoveKinematic(p, r); //throws unless the body is kinematic
+	else { position = p; rotation = r; }
+}
+
+void SceneObject::UploadPose(const ShaderProgram& shader) const
+{
+	shader.Set(ShaderNames::Settings::UseAnimation, false);
+}
+
+void SceneObject::Draw(const ShaderProgram& shader) const
+{
+	if (!visual.model) return;
+
+	UploadPose(shader);
+	SetModelMatrix(shader, ModelMatrix());
+	visual.model->Draw(shader);
+}
+
+void SceneObject::DrawShadow(const ShaderProgram& depthShader) const
+{
+	if (!visual.model || !visual.castsShadow) return;
+
+	UploadPose(depthShader);
+	depthShader.Set(ShaderNames::Matrices::Model, ModelMatrix());
+	visual.model->DrawGeometry();
+}

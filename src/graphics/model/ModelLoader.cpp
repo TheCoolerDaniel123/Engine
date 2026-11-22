@@ -24,7 +24,9 @@ namespace
 		const bool isObj;
 		const bool skinned;
 		TextureLibrary& textures;
-		ImportedModel& out;
+
+		Model& out;
+		BoneMap bones;
 
 		void ProcessNode(const aiNode* node, const aiScene* scene)
 		{
@@ -90,7 +92,7 @@ namespace
 				AddTextures(material, m, aiTextureType_AMBIENT, TextureRole::Height);
 			}
 
-			out.model.AddPart(Mesh(vertices, indices, mask), std::move(material));
+			out.AddPart(Mesh(vertices, indices, mask), std::move(material));
 		}
 
 		void AddTextures(Material& material, const aiMaterial* ai, aiTextureType type, TextureRole role)
@@ -129,9 +131,9 @@ namespace
 			{
 				const aiBone* bone = ai->mBones[b];
 
-				const auto [it, inserted] = out.bones.try_emplace(
+				const auto [it, inserted] = bones.try_emplace(
 					bone->mName.C_Str(),
-					BoneInfo{ static_cast<int>(out.bones.size()), assimp_convert::ToGlm(bone->mOffsetMatrix) });
+					BoneInfo{ static_cast<int>(bones.size()), assimp_convert::ToGlm(bone->mOffsetMatrix) });
 				const int id = it->second.id;
 
 				for (unsigned w = 0; w < bone->mNumWeights; ++w)
@@ -146,7 +148,7 @@ namespace
 	};
 }
 
-ImportedModel LoadModel(const fs::path& path, TextureLibrary& textures)
+Model LoadModel(const fs::path& path, TextureLibrary& textures)
 {
 	Assimp::Importer importer;
 	const aiScene* scene = importer.ReadFile(
@@ -160,7 +162,7 @@ ImportedModel LoadModel(const fs::path& path, TextureLibrary& textures)
 	std::string ext = path.extension().string();
 	std::ranges::transform(ext, ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 
-	ImportedModel result;
+	Model result;
 
 	bool skinned = false;
 	for (unsigned i = 0; i < scene->mNumMeshes; ++i)
@@ -168,9 +170,10 @@ ImportedModel LoadModel(const fs::path& path, TextureLibrary& textures)
 
 	Loader loader{ path.parent_path(), ext == ".obj", skinned, textures, result };
 	loader.ProcessNode(scene->mRootNode, scene);
+	result.SetBones(std::move(loader.bones));
 
 	if (result.IsAnimated())
-		result.model.SetSpecular(glm::vec3(0.01f), 64.f); //applied to the whole model
+		result.SetSpecular(glm::vec3(0.01f), 64.f); //applied to the whole model
 
 	return result;
 } 

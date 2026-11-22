@@ -25,7 +25,8 @@ Application::Application(const Config& cfg):
 	window(cfg.width, cfg.height, cfg.title, cfg.fullscreen),
 	input(window),
 	shaders(cfg.assetsPath / "shaders"),
-	textures(cfg.assetsPath / "textures")
+	textures(cfg.assetsPath / "textures"),
+	models(cfg.assetsPath / "models", textures)
 {
 	glewExperimental = GL_TRUE;
 	if (glewInit() != GLEW_OK) throw std::runtime_error("glewInit failed");
@@ -81,7 +82,7 @@ Application::Application(const Config& cfg):
 
 	int  w = window.FramebufferWidth(), h = window.FramebufferHeight();
 	glViewport(0, 0, w, h);
-	scene = std::make_unique<Scene>(shaders, textures, shadowLimits, w, h);
+	scene = std::make_unique<Scene>(shaders, textures, models, shadowLimits, w, h);
 	input.SetCursorCaptured(true);
 
 	std::string_view gl = GlString(GL_VERSION);
