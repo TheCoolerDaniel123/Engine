@@ -3,7 +3,6 @@
 #include <cstring>
 #include <format>
 #include <stdexcept>
-#include <utility>
 #include <vector>
 
 namespace attr = VertexAttr;
@@ -63,20 +62,23 @@ Mesh::Mesh(std::span<const Vertex> vertices, std::span<const unsigned> indices, 
 		if (i >= vertices.size())
 			throw std::out_of_range(std::format("Mesh: index {} is out of range ({} vertices)", i, vertices.size()));
 
+	for (const Vertex& v : vertices)
+		bounds.Extend(v.position);
+
 	const std::vector<std::byte> data = Pack(vertices, attributes);
 	const GLsizei stride = static_cast<GLsizei>(Stride(attributes));
 
-	glGenVertexArrays(1, &vao);
-	glBindVertexArray(vao);
+	glGenVertexArrays(1, &gl.vao);
+	glBindVertexArray(gl.vao);
 
-	glGenBuffers(1, &vbo);
-	glBindBuffer(GL_ARRAY_BUFFER, vbo);
+	glGenBuffers(1, &gl.vbo);
+	glBindBuffer(GL_ARRAY_BUFFER, gl.vbo);
 	glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(data.size()), data.data(), GL_STATIC_DRAW);
 
 	if (!indices.empty())
 	{
-		glGenBuffers(1, &ebo);
-		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo); //this binding is stored in the VAO
+		glGenBuffers(1, &gl.ebo);
+		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, gl.ebo); //this binding is stored in the VAO
 		glBufferData(
 			GL_ELEMENT_ARRAY_BUFFER,
 			static_cast<GLsizeiptr>(indices.size_bytes()),
@@ -107,45 +109,32 @@ Mesh::Mesh(std::span<const Vertex> vertices, std::span<const unsigned> indices, 
 	glBindVertexArray(0);
 }
 
-Mesh::~Mesh() { Release(); }
-
-Mesh::Mesh(Mesh&& o) noexcept :
-	vao(std::exchange(o.vao, 0)),
-	vbo(std::exchange(o.vbo, 0)),
-	ebo(std::exchange(o.ebo, 0)),
-	mode(o.mode),
-	vertexCount(o.vertexCount),
-	indexCount(o.indexCount) {}
-
-Mesh& Mesh::operator=(Mesh&& o) noexcept
-{
-	if (this != &o)
-	{
-		Release();
-		vao = std::exchange(o.vao, 0);
-		vbo = std::exchange(o.vbo, 0);
-		ebo = std::exchange(o.ebo, 0);
-		mode = o.mode;
-		vertexCount = o.vertexCount;
-		indexCount = o.indexCount;
-	}
-	return *this;
-}
-
-void Mesh::Release() noexcept
-{
-	glDeleteBuffers(1, &vbo); //name 0 is silently ignored by OpenGL
-	glDeleteBuffers(1, &ebo);
-	glDeleteVertexArrays(1, &vao);
-	vao = vbo = ebo = 0;
-}
-
 void Mesh::Draw() const
 {
-	glBindVertexArray(vao);
+	glBindVertexArray(gl.vao);
 	if (indexCount > 0)
 		glDrawElements(mode, indexCount, GL_UNSIGNED_INT, nullptr);
 	else
 		glDrawArrays(mode, 0, vertexCount);
 	glBindVertexArray(0);
+}
+
+Mesh::GlBuffers& Mesh::GlBuffers::operator=(GlBuffers && other) noexcept
+{
+	if (this != &other)
+	{
+		Release();
+		vao = std::exchange(other.vao, 0);
+		vbo = std::exchange(other.vbo, 0);
+		ebo = std::exchange(other.ebo, 0);
+	}
+	return *this;
+}
+
+void Mesh::GlBuffers::Release()
+{
+	if (ebo) glDeleteBuffers(1, &ebo);
+	if (vbo) glDeleteBuffers(1, &vbo);
+	if (vao) glDeleteVertexArrays(1, &vao);
+	vao = vbo = ebo = 0;
 }

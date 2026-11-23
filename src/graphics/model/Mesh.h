@@ -2,10 +2,12 @@
 
 #include <cstddef>
 #include <span>
+#include <utility>
 
 #include <GL/glew.h>
 
 #include "Vertex.h"
+#include "core/Aabb.h"
 
 class Mesh
 {
@@ -19,15 +21,36 @@ class Mesh
 
 		Mesh(const Mesh&) = delete;
 		Mesh& operator=(const Mesh&) = delete;
-		Mesh(Mesh&& other) noexcept;
-		Mesh& operator=(Mesh&& other) noexcept;
+
+		Mesh(Mesh&&) noexcept = default;
+		Mesh& operator=(Mesh&&) noexcept = default;
+
+		const Aabb& Bounds() const { return bounds; }
 
 		void Draw() const;
 
 	private:
-		void Release() noexcept;
+		struct GlBuffers
+		{
+			GLuint vao = 0, vbo = 0, ebo = 0;
 
-		GLuint vao = 0, vbo = 0, ebo = 0;
+			GlBuffers() = default;
+			~GlBuffers() { Release(); }
+
+			GlBuffers(const GlBuffers&) = delete;
+			GlBuffers& operator=(const GlBuffers&) = delete;
+
+			GlBuffers(GlBuffers&& other) noexcept:
+				vao(std::exchange(other.vao, 0)), vbo(std::exchange(other.vbo, 0)), ebo(std::exchange(other.ebo, 0)) {}
+
+			GlBuffers& operator=(GlBuffers&& other) noexcept;
+
+			void Release() noexcept;
+		};
+
+		GlBuffers gl;
 		GLenum mode;
 		GLsizei vertexCount = 0, indexCount = 0;
+
+		Aabb bounds;
 };
