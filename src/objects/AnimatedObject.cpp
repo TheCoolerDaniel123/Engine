@@ -3,6 +3,9 @@
 #include <stdexcept>
 #include <utility>
 
+#include <glm/gtc/quaternion.hpp>
+
+
 namespace
 {
 	const BoneMap& RequireBones(const SceneObject::Visual& visual)
@@ -13,19 +16,73 @@ namespace
 			throw std::invalid_argument("AnimatedObject: the model has no skeleton");
 		return visual.model->Bones();
 	}
+
+	void RequireCompatible(const AnimationSet& clips, const BoneMap& bones)
+	{
+		for (std::size_t i = 0; i < clips.Size(); ++i)
+		{
+			const AnimationSet::Clip& clip = clips.At(i);
+			const std::vector<std::string> missing = clip.animation->MissingBones(bones);
+			if (!missing.empty())
+				throw std::invalid_argument(std::format(
+					"AnimatedObject: clip '{}' does not fit the model: {} of {} bones are missing, e.g. '{}'",
+					clip.name, missing.size(), bones.size(), missing.front()));
+		}
+	}
+
+	glm::vec3 LocalDirection(ClipSettings::Direction direction)
+	{
+		using enum ClipSettings::Direction;
+		switch (direction)
+		{
+			case Forward: return { 0.f, 0.f, -1.f };
+			case Backward: return { 0.f, 0.f, 1.f };
+			case Left: return { -1.f, 0.f, 0.f };
+			case Right: return { 1.f, 0.f, 0.f };
+			case None: break;
+		}
+		return glm::vec3(0.f);
+	}
 }
 
-AnimatedObject::AnimatedObject(PhysicsWorld& world, Desc desc, std::shared_ptr<const Animation> animation, bool loop):
-	SceneObject(world, std::move(desc)), animator(RequireBones(GetVisual()))
+AnimatedObject::AnimatedObject(PhysicsWorld& world, Desc desc, std::shared_ptr<const AnimationSet> clips, std::uint32_t seed):
+	SceneObject(world, std::move(desc)),
+	machine(std::move(clips), seed),
+	animator(RequireBones(GetVisual()))
 {
-	if (!animation)
-		throw std::invalid_argument("AnimatedObject: no animation");
-	animator.Play(std::move(animation), loop);
+	RequireCompatible(machine.Clips(), GetVisual().model->Bones());
+	animator.Play(machine.CurrentClip().animation);
 }
 
 void AnimatedObject::Update(float dt)
 {
+	if (machine.Update(dt))
+		animator.Play(machine.CurrentClip().animation);
+
+	ApplyClipMotion(dt);
 	animator.Update(dt);
+}
+
+void AnimatedObject::ApplyClipMotion(float dt)
+{
+	const ClipSettings& settings = machine.CurrentSettings();
+	const bool turns = settings.turnSpeed != 0.f;
+	const bool moves = settings.moveSpeed != 0.f && settings.direction != ClipSettings::Direction::None;
+	if (dt <= 0.f || (!turns && !moves))
+		return;
+
+	glm::quat rotation = Rotation();
+	if (turns)
+	{
+		const glm::quat yaw = glm::angleAxis(-glm::radians(settings.turnSpeed * dt), glm::vec3(0.f, 1.f, 0.f));
+		rotation = glm::normalize(yaw * rotation);
+	}
+
+	glm::vec3 position = Position();
+	if (moves)
+		position += rotation * LocalDirection(settings.direction) * (settings.moveSpeed * dt);
+
+	Move(position, rotation);
 }
 
 void AnimatedObject::UploadPose(const ShaderProgram& shader) const

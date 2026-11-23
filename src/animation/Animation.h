@@ -10,6 +10,7 @@
 #include <glm/glm.hpp>
 
 #include "animation/BoneTrack.h"
+#include "graphics/model/Skeleton.h"
 
 struct NodeData
 {
@@ -32,6 +33,10 @@ class Animation
 
 		const NodeData& Root() const { return root; }
 		const BoneTrack* FindTrack(std::string_view nodeName) const; //nullptr if the node has no keyframes
+
+		//Names of the bones in that have no node in this animation's hierarchy
+		//Such bones would not be driven, so the clip does not fit that skeleton 
+		std::vector<std::string> MissingBones(const BoneMap& bones) const;
 
 	private:
 		Animation() = default;

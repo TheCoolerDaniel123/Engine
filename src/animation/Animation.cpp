@@ -2,6 +2,9 @@
 
 #include <format>
 #include <stdexcept>
+#include <algorithm>
+#include <string_view>
+#include <unordered_set>
 
 #include <assimp/Importer.hpp>
 #include <assimp/postprocess.h>
@@ -20,6 +23,13 @@ namespace
 		for (unsigned i = 0; i < src.mNumChildren; ++i)
 			node.children.push_back(ReadNode(*src.mChildren[i]));
 		return node;
+	}
+
+	void CollectNames(const NodeData& node, std::unordered_set<std::string_view>& names)
+	{
+		names.insert(node.name);
+		for (const NodeData& child : node.children)
+			CollectNames(child, names);
 	}
 }
 
@@ -56,4 +66,18 @@ const BoneTrack* Animation::FindTrack(std::string_view nodeName) const
 {
 	const auto it = trackIndex.find(std::string(nodeName));
 	return it == trackIndex.end() ? nullptr : &tracks[it->second];
+}
+
+std::vector<std::string> Animation::MissingBones(const BoneMap& bones) const
+{
+	std::unordered_set<std::string_view> names;
+	CollectNames(root, names);
+
+	std::vector<std::string> missing;
+	for (const auto& [name, info] : bones)
+		if (!names.contains(name))
+			missing.push_back(name);
+
+	std::ranges::sort(missing);
+	return missing;
 }

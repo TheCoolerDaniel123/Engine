@@ -19,7 +19,7 @@ class Animator
 
 		void Play(std::shared_ptr<const Animation> next, bool loopAnimation = true);
 
-		//dt in seconds. Pass the scaled delta, so pause works without any extra code here
+		//dt in seconds. Pass the scaled delta
 		void Update(float dt);
 
 		bool Finished() const { return finished; }

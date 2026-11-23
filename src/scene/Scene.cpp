@@ -1,12 +1,11 @@
 #include "Scene.h"
 
-#include "graphics/shader/ShaderNames.h" //
+#include "graphics/shader/ShaderNames.h" 
 #include "graphics/shader/ShaderLibrary.h"
 #include "graphics/texture/TextureLibrary.h"
 #include "graphics/model/ModelLibrary.h"
 
 #include "graphics/model/Primitives.h"
-#include "graphics/model/ModelUniforms.h" //
 
 #include "objects/SceneObject.h"
 #include "objects/AnimatedObject.h"
@@ -62,14 +61,23 @@ Scene::Scene(
 	lights.spot.push_back(flashlight);
 
 	//mutant
+	auto run = std::make_shared<const Animation>(Animation::Load("assets/models/test/mutant/Running.dae"));
+	auto stand = std::make_shared<const Animation>(Animation::Load("assets/models/test/mutant/Standing.dae"));
+	auto atk = std::make_shared<const Animation>(Animation::Load("assets/models/test/mutant/Attacking.dae"));
+	auto clips = std::make_shared<AnimationSet>();
+	clips->Add("Idle", stand, {}, true);
+	clips->Add("Run", run, { .moveSpeed = 1.f, .direction = ClipSettings::Direction::Forward, .cycles = 2.f, .queueable = true });
+	clips->Add("Attack", atk, { .turnSpeed = -10.f, .cycles = 1.f, .uninterruptible = true });
+
 	auto object = std::make_unique<AnimatedObject>(physics,
 		SceneObject::Desc{
 			.position = { 0.f, 0.f, -4.f },
+			.rotation = glm::angleAxis(glm::radians(90.f), glm::vec3(0.f, 1.f, 0.f)),
 			.visual = {
-			.model = models.Load("test/mutant/mutant.dae"),
-			.rotation = glm::angleAxis(glm::radians(-90.f), glm::vec3(0.f, 1.f, 0.f)),
-			.scale = glm::vec3(4.f) } },
-		std::make_shared<const Animation>(Animation::Load("assets/models/test/mutant/Boxing.dae")));
+				.model = models.Load("test/mutant/mutant.dae"),
+				.rotation = glm::angleAxis(glm::radians(180.f), glm::vec3(0.f, 1.f, 0.f)),
+				.scale = glm::vec3(4.f) } },
+		std::move(clips));
 	mutant = object.get();
 	objects.push_back(std::move(object));
 
@@ -127,6 +135,9 @@ void Scene::Update(float dt, const InputHandler& input)
 	}
 
 	if (input.KeyPressed(GLFW_KEY_R)) testBox->Teleport(kBoxStart, kBoxStartRotation);
+	if (input.KeyPressed(GLFW_KEY_1)) mutant->Request("Run", true);
+	if (input.KeyPressed(GLFW_KEY_2)) mutant->Request("Attack", true);
+	if (input.KeyPressed(GLFW_KEY_3)) mutant->Request("Idle");
 
 	for (const auto& o : objects) o->Update(dt);
 	physics.Step(dt);
@@ -142,10 +153,11 @@ void Scene::Render()
 	modelShader.Use();
 	modelShader.Set(ShaderNames::Matrices::View, activeCamera->View());
 	modelShader.Set(ShaderNames::Matrices::Projection, activeCamera->Projection());
+
 	modelShader.Set(ShaderNames::Lighting::Uniforms::ViewPos, activeCamera->Position());
 	modelShader.Set(ShaderNames::Settings::UseLighting, true);
-	
 	lights.Upload(modelShader);
+
 	shadows.Bind(modelShader);
 
 	for (const auto& o : objects) o->Draw(modelShader);
