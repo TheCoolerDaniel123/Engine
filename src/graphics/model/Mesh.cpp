@@ -131,7 +131,7 @@ Mesh::GlBuffers& Mesh::GlBuffers::operator=(GlBuffers && other) noexcept
 	return *this;
 }
 
-void Mesh::GlBuffers::Release()
+void Mesh::GlBuffers::Release() noexcept
 {
 	if (ebo) glDeleteBuffers(1, &ebo);
 	if (vbo) glDeleteBuffers(1, &vbo);

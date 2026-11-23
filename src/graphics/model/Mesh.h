@@ -17,7 +17,6 @@ class Mesh
 			std::span<const unsigned> indices,
 			VertexAttr::Mask attributes,
 			GLenum mode = GL_TRIANGLES);
-		~Mesh();
 
 		Mesh(const Mesh&) = delete;
 		Mesh& operator=(const Mesh&) = delete;
