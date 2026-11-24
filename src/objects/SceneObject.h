@@ -34,7 +34,7 @@ class SceneObject
 		{
 			glm::vec3 position{ 0.f };
 			glm::quat rotation{ 1.f, 0.f, 0.f, 0.f };
-			std::optional<RigidBody::Desc> body; //its own position and rotation are ignored: the object's are used
+			std::optional<RigidBody::Desc> body; //the body starts at the object's pose
 			Visual visual;
 		};
 

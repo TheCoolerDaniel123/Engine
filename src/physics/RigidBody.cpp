@@ -7,7 +7,8 @@
 #include "physics/BulletConverter.h"
 #include "physics/PhysicsWorld.h"
 
-RigidBody::RigidBody(PhysicsWorld& w, const Desc& desc) : world(&w), type(desc.type), shape(desc.shape)
+RigidBody::RigidBody(PhysicsWorld& w, const Desc& desc, const glm::vec3& position, const glm::quat& rotation):
+	world(&w), type(desc.type), shape(desc.shape)
 {
 	if (!shape) throw std::invalid_argument("RigidBody: no collision shape");
 
@@ -19,7 +20,7 @@ RigidBody::RigidBody(PhysicsWorld& w, const Desc& desc) : world(&w), type(desc.t
 	btVector3 inertia(0, 0, 0);
 	if (dynamic) shape->Native().calculateLocalInertia(mass, inertia);
 
-	motion = std::make_unique<btDefaultMotionState>(btTransform(ToBt(desc.rotation), ToBt(desc.position)));
+	motion = std::make_unique<btDefaultMotionState>(btTransform(ToBt(rotation), ToBt(position)));
 
 	btRigidBody::btRigidBodyConstructionInfo info(mass, motion.get(), &shape->Native(), inertia);
 	info.m_friction = desc.friction;

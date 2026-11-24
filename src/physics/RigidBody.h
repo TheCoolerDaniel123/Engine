@@ -28,8 +28,6 @@ class RigidBody
 			std::shared_ptr<CollisionShape> shape;
 			BodyType type = BodyType::Static;
 			float mass = 1.f; //Dynamic only
-			glm::vec3 position{ 0.f };
-			glm::quat rotation{ 1.f, 0.f, 0.f, 0.f };
 			float friction = 0.5f;
 			float restitution = 0.f;
 			std::optional<int> group; //what this body is
@@ -37,7 +35,7 @@ class RigidBody
 		};
 
 		//Throws std::invalid_argument: no shape, Dynamic with mass <= 0, or Dynamic with a concave shape.
-		RigidBody(PhysicsWorld& world, const Desc& desc);
+		RigidBody(PhysicsWorld& world, const Desc& desc, const glm::vec3& position = glm::vec3(0.f), const glm::quat& rotation = glm::quat(1.f, 0.f, 0.f, 0.f));
 		~RigidBody();
 
 		RigidBody(RigidBody&&) noexcept = default;

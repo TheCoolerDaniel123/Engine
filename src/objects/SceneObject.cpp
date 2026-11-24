@@ -14,11 +14,7 @@ SceneObject::SceneObject(PhysicsWorld& world, Desc desc):
 {
 	if (!desc.body) return;
 
-	RigidBody::Desc bodyDesc = *desc.body;
-	bodyDesc.position = position;
-	bodyDesc.rotation = rotation;
-	body.emplace(world, bodyDesc);
-
+	body.emplace(world, *desc.body, position, rotation);
 	body->Native().setUserPointer(this); //always a SceneObject*, see FromBody
 	body->Native().setUserIndex(kSceneObjectTag);
 }
