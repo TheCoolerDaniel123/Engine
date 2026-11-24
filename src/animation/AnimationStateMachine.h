@@ -6,6 +6,8 @@
 #include <optional>
 #include <random>
 #include <string_view>
+#include <set>
+#include <string>
 
 #include "animation/AnimationSet.h"
 #include "core/CountdownTimer.h"
@@ -53,4 +55,6 @@ class AnimationStateMachine
 
 		std::optional<std::size_t> queued;
 		bool immediate = false; //the queued clip starts on the next Update instead of waiting
+
+		std::set<std::string, std::less<>> reportedUnknown; //each unknown name is reported once
 };

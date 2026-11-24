@@ -9,6 +9,7 @@
 
 #include "objects/SceneObject.h"
 #include "objects/AnimatedObject.h"
+#include "objects/CapsuleFit.h"
 
 #include "debug_overlay/DebugDraw.h"
 #include "debug_overlay/DebugOptions.h"
@@ -18,6 +19,9 @@
 #include "debug_overlay/PhysicsDebugDraw.h"
 
 #include <glm/gtc/matrix_transform.hpp>
+
+#include "core/Log.h"
+#include <format>
 
 namespace
 {
@@ -48,6 +52,8 @@ Scene::Scene(
 {
 	OnResize(w, h);
 
+	freeCamera.SetPosition(glm::vec3(0.f, 4.f, 2.f));
+
 	shadows.params.dir.center = glm::vec3(0.f, 0.f, -5.f);
 	lights.dir = DirLight{ .direction = glm::normalize(glm::vec3(-0.4f, -1.f, -0.6f)) };
 	lights.point.push_back(PointLight{ .position = { 2.f, 1.f, -5.f }, .diffuse = { 1.f, 0.4f, 0.2f } });
@@ -65,18 +71,28 @@ Scene::Scene(
 	auto stand = std::make_shared<const Animation>(Animation::Load("assets/models/test/mutant/Standing.dae"));
 	auto atk = std::make_shared<const Animation>(Animation::Load("assets/models/test/mutant/Attacking.dae"));
 	auto clips = std::make_shared<AnimationSet>();
-	clips->Add("Idle", stand, {}, true);
+	clips->AddIdle("Idle", stand);
 	clips->Add("Run", run, { .moveSpeed = 1.f, .direction = ClipSettings::Direction::Forward, .cycles = 2.f, .queueable = true });
 	clips->Add("Attack", atk, { .turnSpeed = -10.f, .cycles = 1.f, .uninterruptible = true });
+
+	const auto model = models.Load("test/mutant/mutant.dae");
+
+	SceneObject::Visual visual{
+		.model = model,
+		.rotation = glm::angleAxis(glm::radians(180.f), glm::vec3(0.f, 1.f, 0.f)),
+		.scale = glm::vec3(4.f) };
+
+	constexpr float kRadiusRatio = .2f;
+	const CapsuleFit probe = FitCapsule(model->Bounds(), visual.rotation, visual.scale);
+	const CapsuleFit fit = FitCapsule(model->Bounds(), visual.rotation, visual.scale, kRadiusRatio * probe.height);
+	visual.offset = fit.visualOffset;
 
 	auto object = std::make_unique<AnimatedObject>(physics,
 		SceneObject::Desc{
 			.position = { 0.f, 0.f, -4.f },
 			.rotation = glm::angleAxis(glm::radians(90.f), glm::vec3(0.f, 1.f, 0.f)),
-			.visual = {
-				.model = models.Load("test/mutant/mutant.dae"),
-				.rotation = glm::angleAxis(glm::radians(180.f), glm::vec3(0.f, 1.f, 0.f)),
-				.scale = glm::vec3(4.f) } },
+			.body = RigidBody::Desc{.shape = fit.shape, .type = BodyType::Kinematic },
+			.visual = std::move(visual) },
 		std::move(clips));
 	mutant = object.get();
 	objects.push_back(std::move(object));
@@ -85,9 +101,9 @@ Scene::Scene(
 	objects.push_back(std::make_unique<SceneObject>(physics,
 		SceneObject::Desc{
 			.body = RigidBody::Desc{
-			.shape = CollisionShape::StaticPlane({ 0.f, 1.f, 0.f }, 0.f),
-			.type = BodyType::Static,
-			.restitution = 0.5f },
+				.shape = CollisionShape::StaticPlane({ 0.f, 1.f, 0.f }, 0.f),
+				.type = BodyType::Static,
+				.restitution = 0.5f },
 			.visual = {
 				.model = Model::Single(Primitives::Quad(10.f),
 					DiffuseMaterial(textures.Load2D("test/wood.jpg", {.flipVertically = true }))),

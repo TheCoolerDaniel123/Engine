@@ -18,6 +18,6 @@ struct ClipSettings
 	bool uninterruptible = false; //cannot be replaced before the run ends, requests are queued instead
 	bool queueable = false; //may be queued behind an uninterruptible clip
 
-	bool blocksMouse = false; //for controllers: ignore mouse look while this clip runs
-	bool blocksKeys = false; //the same for the keyboard
+	bool blocksLook = false; //controllers ignore look input while this clip runs
+	bool blocksMovement = false; //the same for the movement
 };

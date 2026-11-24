@@ -24,7 +24,7 @@ class Mesh
 		Mesh(Mesh&&) noexcept = default;
 		Mesh& operator=(Mesh&&) noexcept = default;
 
-		const Aabb& Bounds() const { return bounds; }
+		const Aabb& Bounds() const { return bounds; }  //not skinned: for skinned models use Model::Bounds()
 
 		void Draw() const;
 

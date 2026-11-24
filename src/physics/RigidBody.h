@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 
 #include <btBulletDynamicsCommon.h>
 
@@ -31,8 +32,8 @@ class RigidBody
 			glm::quat rotation{ 1.f, 0.f, 0.f, 0.f };
 			float friction = 0.5f;
 			float restitution = 0.f;
-			int group = btBroadphaseProxy::DefaultFilter; //what this body is
-			int mask = btBroadphaseProxy::AllFilter; //what it collides with
+			std::optional<int> group; //what this body is
+			std::optional<int> mask; //what it collides with; with both unset Bullet picks filters by body type
 		};
 
 		//Throws std::invalid_argument: no shape, Dynamic with mass <= 0, or Dynamic with a concave shape.

@@ -19,6 +19,7 @@ class AnimatedObject : public SceneObject
 	public:
 		//Throws std::invalid_argument: no model, a model without a skeleton, or no animation
 		//Throws std::invalid_argument: any clip that does not fit the model's skeleton
+		//Throws std::invalid_argument: any clip has movement, and body type is not kinematic
 		//Throws std::length_error (from Animator) if the skeleton has more than kMaxBones bones
 		AnimatedObject(PhysicsWorld& world, Desc desc, std::shared_ptr<const AnimationSet> clips, std::uint32_t seed = std::random_device{}());
 
@@ -26,9 +27,7 @@ class AnimatedObject : public SceneObject
 
 		bool Request(std::string_view name, bool force = false) { return machine.Request(name, force); }
 
-		AnimationStateMachine& GetStateMachine() { return machine; }
 		const AnimationStateMachine& GetStateMachine() const { return machine; }
-		Animator& GetAnimator() { return animator; }
 		const Animator& GetAnimator() const { return animator; }
 
 	protected:

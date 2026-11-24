@@ -10,6 +10,7 @@
 #include <assimp/scene.h>
 
 #include "core/Log.h"
+#include "core/Aabb.h"
 #include "graphics/texture/TextureLibrary.h"
 #include "AssimpConvert.h"
 
@@ -27,6 +28,9 @@ namespace
 
 		Model& out;
 		BoneMap bones;
+
+		std::unordered_map<std::string, glm::mat4> nodeGlobals; //bind pose of the file's own hierarchy
+		Aabb skinnedBounds; //weighted vertices, skinned in that pose
 
 		void ProcessNode(const aiNode* node, const aiScene* scene)
 		{
@@ -79,7 +83,10 @@ namespace
 			}
 
 			if (ai->HasBones())
+			{
 				ExtractBones(vertices, ai);
+				ExtendSkinnedBounds(vertices, ai);
+			}
 
 			Material material;
 			if (ai->mMaterialIndex < scene->mNumMaterials)
@@ -145,6 +152,40 @@ namespace
 				}
 			}
 		}
+
+		void CollectNodeGlobals(const aiNode* node, const glm::mat4& parent)
+		{
+			const glm::mat4 global = parent * assimp_convert::ToGlm(node->mTransformation);
+			nodeGlobals[node->mName.C_Str()] = global;
+			for (unsigned i = 0; i < node->mNumChildren; ++i)
+				CollectNodeGlobals(node->mChildren[i], global);
+		}
+
+		//Must run after ExtractBones (it validated the vertex ids). Unweighted vertices are skipped.
+		void ExtendSkinnedBounds(const std::vector<Vertex>& vertices, const aiMesh* ai)
+		{
+			std::vector<glm::vec3> sum(vertices.size(), glm::vec3(0.f));
+			std::vector<float> total(vertices.size(), 0.f);
+
+			for (unsigned b = 0; b < ai->mNumBones; ++b)
+			{
+				const aiBone* bone = ai->mBones[b];
+				const auto node = nodeGlobals.find(bone->mName.C_Str());
+				if (node == nodeGlobals.end()) continue;
+
+				const glm::mat4 skin = node->second * assimp_convert::ToGlm(bone->mOffsetMatrix);
+				for (unsigned w = 0; w < bone->mNumWeights; ++w)
+				{
+					const aiVertexWeight& vw = bone->mWeights[w];
+					sum[vw.mVertexId] += vw.mWeight * glm::vec3(skin * glm::vec4(vertices[vw.mVertexId].position, 1.f));
+					total[vw.mVertexId] += vw.mWeight;
+				}
+			}
+
+			for (std::size_t i = 0; i < vertices.size(); ++i)
+				if (total[i] > 0.f)
+					skinnedBounds.Extend(sum[i] / total[i]);
+		}
 	};
 }
 
@@ -169,8 +210,15 @@ Model LoadModel(const fs::path& path, TextureLibrary& textures)
 		skinned = skinned || scene->mMeshes[i]->HasBones();
 
 	Loader loader{ path.parent_path(), ext == ".obj", skinned, textures, result };
+
+	if (skinned)
+		loader.CollectNodeGlobals(scene->mRootNode, glm::mat4(1.f));
+
 	loader.ProcessNode(scene->mRootNode, scene);
 	result.SetBones(std::move(loader.bones));
+
+	if (!loader.skinnedBounds.IsEmpty())
+		result.SetBounds(loader.skinnedBounds);
 
 	if (result.IsAnimated())
 		result.SetSpecular(glm::vec3(0.01f), 64.f); //applied to the whole model

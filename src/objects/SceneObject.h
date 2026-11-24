@@ -6,10 +6,10 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
 
-#include "graphics/model/Model.h"
 #include "physics/RigidBody.h"
 
 class PhysicsWorld;
+class Model;
 class ShaderProgram;
 
 //A pose plus an optional rigid body plus an optional model. The parts are independent:
@@ -62,7 +62,7 @@ class SceneObject
 		void Teleport(const glm::vec3& position, const glm::quat& rotation);
 
 		//Per-frame movement driven by code. A kinematic body keeps pushing dynamic ones; without a body
-		//the pose is simply set. Throws std::logic_error for a Static or Dynamic body use Teleport
+		//the pose is simply set. Throws std::logic_error; for a Static or Dynamic body use Teleport
 		void Move(const glm::vec3& position, const glm::quat& rotation);
 
 		RigidBody* Body() { return body ? &*body : nullptr; } //null if there is no body
@@ -72,7 +72,8 @@ class SceneObject
 		//For raycasts and contacts. Null if the body does not belong to a SceneObject
 		static SceneObject* FromBody(const btCollisionObject* collisionObject)
 		{
-			return collisionObject ? static_cast<SceneObject*>(collisionObject->getUserPointer()) : nullptr;
+			if (!collisionObject || collisionObject->getUserIndex() != kSceneObjectTag) return nullptr;
+			return static_cast<SceneObject*>(collisionObject->getUserPointer());
 		}
 
 	protected:
@@ -87,4 +88,6 @@ class SceneObject
 
 		std::optional<RigidBody> body;
 		Visual visual;
+
+		static constexpr int kSceneObjectTag = 0x534F424A; //marks bodies whose user pointer is a SceneObject*
 };

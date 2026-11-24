@@ -4,6 +4,7 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 
+#include "graphics/model/Model.h"
 #include "graphics/model/ModelUniforms.h"
 #include "graphics/shader/ShaderNames.h"
 #include "graphics/shader/ShaderProgram.h"
@@ -17,7 +18,9 @@ SceneObject::SceneObject(PhysicsWorld& world, Desc desc):
 	bodyDesc.position = position;
 	bodyDesc.rotation = rotation;
 	body.emplace(world, bodyDesc);
+
 	body->Native().setUserPointer(this); //always a SceneObject*, see FromBody
+	body->Native().setUserIndex(kSceneObjectTag);
 }
 
 glm::vec3 SceneObject::Position() const { return body ? body->Position() : position; }

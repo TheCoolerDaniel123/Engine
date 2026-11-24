@@ -5,6 +5,7 @@
 
 #include <glm/gtc/quaternion.hpp>
 
+#include "graphics/model/Model.h"
 
 namespace
 {
@@ -30,6 +31,21 @@ namespace
 		}
 	}
 
+	void RequireKinematicIfMoving(const AnimationSet& clips, const RigidBody* body)
+	{
+		if (!body || body->Type() == BodyType::Kinematic)
+			return;
+
+		for (std::size_t i = 0; i < clips.Size(); ++i)
+		{
+			const AnimationSet::Clip& clip = clips.At(i);
+			const ClipSettings& s = clip.settings;
+			if (s.turnSpeed != 0.f || (s.moveSpeed != 0.f && s.direction != ClipSettings::Direction::None))
+				throw std::invalid_argument(std::format(
+					"AnimatedObject: clip '{}' moves the object, which needs a kinematic body", clip.name));
+		}
+	}
+
 	glm::vec3 LocalDirection(ClipSettings::Direction direction)
 	{
 		using enum ClipSettings::Direction;
@@ -50,6 +66,7 @@ AnimatedObject::AnimatedObject(PhysicsWorld& world, Desc desc, std::shared_ptr<c
 	machine(std::move(clips), seed),
 	animator(RequireBones(GetVisual()))
 {
+	RequireKinematicIfMoving(machine.Clips(), Body());
 	RequireCompatible(machine.Clips(), GetVisual().model->Bones());
 	animator.Play(machine.CurrentClip().animation);
 }
@@ -71,6 +88,8 @@ void AnimatedObject::ApplyClipMotion(float dt)
 	if (dt <= 0.f || (!turns && !moves))
 		return;
 
+	//Position() and Rotation() return the commanded pose of a kinematic body,
+	//not a stepped one, so movement per frame does not depend on the physics rate
 	glm::quat rotation = Rotation();
 	if (turns)
 	{

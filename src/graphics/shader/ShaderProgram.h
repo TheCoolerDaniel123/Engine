@@ -12,6 +12,8 @@
 #include <GL/glew.h>
 #include <glm/glm.hpp>
 
+#include "core/StringHash.h"
+
 using ShaderDefines = std::vector<std::pair<std::string, std::string>>;
 
 class ShaderProgram
@@ -46,11 +48,5 @@ class ShaderProgram
 		GLint Location(std::string_view name) const;
 
 		GLuint id = 0;
-
-		struct StringHash
-		{
-			using is_transparent = void;
-			std::size_t operator()(std::string_view s) const { return std::hash<std::string_view>{}(s); }
-		};
 		mutable std::unordered_map<std::string, GLint, StringHash, std::equal_to<>> locations;
 };

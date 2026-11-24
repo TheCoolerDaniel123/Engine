@@ -3,6 +3,9 @@
 #include <algorithm>
 #include <stdexcept>
 #include <utility>
+#include <format>
+
+#include "core/Log.h"
 
 AnimationStateMachine::AnimationStateMachine(std::shared_ptr<const AnimationSet> clips, std::uint32_t seed):
 	set(std::move(clips)), rng(seed)
@@ -18,7 +21,7 @@ std::size_t AnimationStateMachine::Start(std::size_t index)
 	const AnimationSet::Clip& clip = set->At(index);
 
 	current = index;
-	runTimer.Reset(clip.animation->DurationSeconds() * std::max(clip.settings.cycles, 0.f));
+	runTimer.Reset(clip.animation->DurationSeconds() * clip.settings.cycles);
 	repeats = 0;
 	queued.reset();
 	immediate = false;
@@ -28,7 +31,12 @@ std::size_t AnimationStateMachine::Start(std::size_t index)
 bool AnimationStateMachine::Request(std::string_view name, bool force)
 {
 	const auto index = set->Find(name);
-	if (!index) return false;
+	if (!index)
+	{
+		if (reportedUnknown.insert(std::string(name)).second)
+			Log::Message(std::format("Unknown animation clip '{}'", name), Log::LOG_WARNING);
+		return false;
+	}
 
 	if (CurrentSettings().uninterruptible)
 	{
@@ -40,7 +48,7 @@ bool AnimationStateMachine::Request(std::string_view name, bool force)
 	}
 
 	queued = index;
-	immediate = force;
+	immediate = force && *index != current; //a forced request for the clip that already plays must not restart it
 	return true;
 }
 

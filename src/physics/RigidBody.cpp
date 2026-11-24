@@ -32,7 +32,16 @@ RigidBody::RigidBody(PhysicsWorld& w, const Desc& desc) : world(&w), type(desc.t
 		body->setActivationState(DISABLE_DEACTIVATION); //a sleeping kinematic body would stop pushing others
 	}
 
-	world->Native().addRigidBody(body.get(), desc.group, desc.mask);
+	if (desc.group || desc.mask)
+	{
+		world->Native().addRigidBody(body.get(),
+			desc.group.value_or(btBroadphaseProxy::DefaultFilter),
+			desc.mask.value_or(btBroadphaseProxy::AllFilter));
+	}
+	else
+	{
+		world->Native().addRigidBody(body.get()); //Bullet's own filters for static, kinematic and dynamic bodies
+	}
 }
 
 RigidBody::~RigidBody()

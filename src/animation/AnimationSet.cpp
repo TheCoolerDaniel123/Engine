@@ -4,12 +4,16 @@
 #include <stdexcept>
 #include <utility>
 
-void AnimationSet::Add(std::string name, std::shared_ptr<const Animation> animation, ClipSettings settings, bool isIdle)
+void AnimationSet::Insert(std::string name, std::shared_ptr<const Animation> animation, const ClipSettings& settings, bool isIdle)
 {
 	if (!animation)
 		throw std::invalid_argument("AnimationSet: no animation");
 	if (name.empty())
 		throw std::invalid_argument("AnimationSet: empty clip name");
+	if (animation->DurationSeconds() <= 0.f)
+		throw std::invalid_argument(std::format("AnimationSet: clip '{}' has no duration", name));
+	if (settings.cycles <= 0.f)
+		throw std::invalid_argument(std::format("AnimationSet: clip '{}' needs cycles > 0", name));
 	if (!index.try_emplace(name, clips.size()).second)
 		throw std::invalid_argument(std::format("AnimationSet: duplicate clip '{}'", name));
 
