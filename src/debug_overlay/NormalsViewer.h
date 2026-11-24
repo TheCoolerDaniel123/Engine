@@ -2,9 +2,8 @@
 
 #include <glm/glm.hpp>
 
-class Animator;
 class Camera;
-class Model;
+class SceneObject;
 class ShaderProgram;
 
 //Draws the normals, tangents and bitangents of a model as colored lines (a geometry shader builds them).
@@ -14,9 +13,7 @@ class NormalsViewer
 		explicit NormalsViewer(ShaderProgram& lineShader) : shader(lineShader) {}
 
 		//mask: 1 normals (blue), 2 tangents (red), 4 bitangents (green)
-		void Draw(
-			const Camera& camera, const glm::mat4& modelMatrix, const Model& model,
-			const Animator* animator, float length = 0.2f, int mask = 7) const;
+		void Draw(const Camera& camera, const SceneObject& object, float length = 0.2f, int mask = 1 | 2 | 4) const;
 
 	private:
 		ShaderProgram& shader;

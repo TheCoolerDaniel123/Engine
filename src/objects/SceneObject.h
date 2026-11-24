@@ -49,8 +49,9 @@ class SceneObject
 		
 		virtual void Update(float dt) {} //before the physics step
 
-		void Draw(const ShaderProgram& shader) const; //The shader must be in use. Sets `model` and the skinning state
-		void DrawShadow(const ShaderProgram& depthShader) const; //Geometry only, with a depth shader in use
+		void Draw(const ShaderProgram& shader) const; //materials and geometry
+		void DrawGeometry(const ShaderProgram& shader) const; //geometry only: depth passes and debug views
+		bool CastsShadow() const { return visual.model && visual.castsShadow; }
 
 		//Pose: from the body if there is one, otherwise the object's own
 		glm::vec3 Position() const;

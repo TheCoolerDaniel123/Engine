@@ -163,7 +163,9 @@ void Scene::Render()
 {
 	shadows.Render(lights, [this](const ShaderProgram& depth)
 		{
-			for (const auto& o : objects) o->DrawShadow(depth);
+			for (const auto& o : objects)
+				if (o->CastsShadow())
+					o->DrawGeometry(depth);
 		});
 
 	modelShader.Use();
@@ -184,10 +186,12 @@ void Scene::Render()
 void Scene::RenderDebug(DebugTools& tools, const DebugOptions& options)
 {
 	if (options.normals)
-	{
-		tools.normals.Draw(*activeCamera, mutant->ModelMatrix(), *mutant->GetVisual().model, &mutant->GetAnimator());
-		tools.lines.Axes(mutant->ModelMatrix(), 1.f);
-	}
+		for (const auto& o : objects)
+			if (o->GetVisual().model)
+			{
+				tools.normals.Draw(*activeCamera, *o);
+				tools.lines.Axes(o->PoseMatrix(), 1.f); //object's frame, not the model matrix: scale would shrink the axes
+			}
 
 	if (options.lights)
 	{

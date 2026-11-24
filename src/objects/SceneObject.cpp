@@ -56,17 +56,15 @@ void SceneObject::UploadPose(const ShaderProgram& shader) const
 void SceneObject::Draw(const ShaderProgram& shader) const
 {
 	if (!visual.model) return;
-
-	UploadPose(shader);
 	SetModelMatrix(shader, ModelMatrix());
+	UploadPose(shader);
 	visual.model->Draw(shader);
 }
 
-void SceneObject::DrawShadow(const ShaderProgram& depthShader) const
+void SceneObject::DrawGeometry(const ShaderProgram& shader) const
 {
-	if (!visual.model || !visual.castsShadow) return;
-
-	UploadPose(depthShader);
-	depthShader.Set(ShaderNames::Matrices::Model, ModelMatrix());
+	if (!visual.model) return;
+	SetModelMatrix(shader, ModelMatrix());
+	UploadPose(shader);
 	visual.model->DrawGeometry();
 }
