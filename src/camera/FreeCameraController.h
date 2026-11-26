@@ -4,16 +4,17 @@
 
 #include "camera/Camera.h"
 #include "input/InputHandler.h"
+#include "input/Button.h"
 
 class FreeCameraController
 {
 	public:
 		struct Keys
 		{
-			int forward = GLFW_KEY_W;
-			int back = GLFW_KEY_S;
-			int left = GLFW_KEY_A;
-			int right = GLFW_KEY_D;
+			Button forward = Button::Key(GLFW_KEY_W);
+			Button back = Button::Key(GLFW_KEY_S);
+			Button left = Button::Key(GLFW_KEY_A);
+			Button right = Button::Key(GLFW_KEY_D);
 		};
 
 		float speed = 2.5f;
@@ -28,10 +29,10 @@ class FreeCameraController
 			cam.Rotate(d.x * sensitivity, d.y * sensitivity);
 
 			glm::vec3 move{ 0.f };
-			if (input.KeyDown(keys.forward)) move += cam.Front();
-			if (input.KeyDown(keys.back))    move -= cam.Front();
-			if (input.KeyDown(keys.right))   move += cam.Right();
-			if (input.KeyDown(keys.left))    move -= cam.Right();
+			if (input.ButtonDown(keys.forward)) move += cam.Front();
+			if (input.ButtonDown(keys.back))    move -= cam.Front();
+			if (input.ButtonDown(keys.right))   move += cam.Right();
+			if (input.ButtonDown(keys.left))    move -= cam.Right();
 
 			if (glm::dot(move, move) > 0.f)
 				cam.SetPosition(cam.Position() + glm::normalize(move) * speed * dt);
