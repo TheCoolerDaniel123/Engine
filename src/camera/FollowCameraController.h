@@ -12,15 +12,10 @@ class FollowCameraController
 		float distance = 3.f;
 		float height = 1.f;
 
-		// Returns the yaw delta (degrees) so the target object can decide whether to turn.
-		float Update(Camera& cam, const glm::vec3& target, const InputHandler& input) const
+		void Update(Camera& cam, const glm::vec3& target, float headingDegrees, const InputHandler& input) const
 		{
-			const glm::vec2 d = input.MouseDelta();
-			const float yawDelta = d.x * sensitivity;
-
-			cam.Rotate(yawDelta, d.y * sensitivity);
+			cam.SetOrientation(headingDegrees, cam.Pitch());
+			cam.Rotate(0.f, input.MouseDelta().y * sensitivity);
 			cam.SetPosition(target + glm::vec3(0.f, height, 0.f) - cam.Front() * distance);
-
-			return yawDelta;
 		}
 };

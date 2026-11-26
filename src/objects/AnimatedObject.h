@@ -9,6 +9,7 @@
 #include "animation/AnimationStateMachine.h"
 #include "animation/Animator.h"
 #include "objects/SceneObject.h"
+#include "controllers/IController.h"
 
 //A SceneObject whose model is skinned and played by an Animator.
 //An AnimationStateMachine over a shared AnimationSet decides which clip plays
@@ -26,9 +27,17 @@ class AnimatedObject : public SceneObject
 		void Update(float dt) override; //State machine, then the clip's motion, then the animation. Pass the scaled delta
 
 		bool Request(std::string_view name, bool force = false) { return machine.Request(name, force); }
+		void RequestIdle() { machine.RequestIdle(); }
 
 		const AnimationStateMachine& GetStateMachine() const { return machine; }
 		const Animator& GetAnimator() const { return animator; }
+
+		//The controller acts first in Update. Calls IController::OnAttach, which may throw (the old controller stays).
+		//Null: the object only plays its idle rotation.
+		void SetController(std::unique_ptr<IController> newController);
+
+		//Turns around OY. Applied in the next Update together with the clip's turning, pose written once per frame
+		void Turn(float degrees) { pendingTurn += degrees; }
 
 	protected:
 		//Uploads has_anim = true and the bone matrices, in the main pass and in the shadow passes
@@ -39,4 +48,7 @@ class AnimatedObject : public SceneObject
 
 		AnimationStateMachine machine;
 		Animator animator;
+
+		std::unique_ptr<IController> controller;
+		float pendingTurn = 0.f;
 };

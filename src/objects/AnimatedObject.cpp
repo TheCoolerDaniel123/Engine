@@ -73,6 +73,9 @@ AnimatedObject::AnimatedObject(PhysicsWorld& world, Desc desc, std::shared_ptr<c
 
 void AnimatedObject::Update(float dt)
 {
+	if (controller)
+		controller->Update(*this, dt);
+
 	if (machine.Update(dt))
 		animator.Play(machine.CurrentClip().animation);
 
@@ -82,18 +85,21 @@ void AnimatedObject::Update(float dt)
 
 void AnimatedObject::ApplyClipMotion(float dt)
 {
-	const ClipSettings& settings = machine.CurrentSettings();
-	const bool turns = settings.turnSpeed != 0.f;
-	const bool moves = settings.moveSpeed != 0.f && settings.direction != ClipSettings::Direction::None;
-	if (dt <= 0.f || (!turns && !moves))
-		return;
+	const float pendingDegrees = std::exchange(pendingTurn, 0.f); //input during a pause is dropped, not saved up
+	if (dt <= 0.f) return;
 
-	//Position() and Rotation() return the commanded pose of a kinematic body,
-	//not a stepped one, so movement per frame does not depend on the physics rate
+	const ClipSettings& settings = machine.CurrentSettings();
+	const float turnDegrees = pendingDegrees + settings.turnSpeed * dt;
+	const bool turns = turnDegrees != 0.f;
+	const bool moves = settings.moveSpeed != 0.f && settings.direction != ClipSettings::Direction::None;
+	if (!turns && !moves) return;
+
+	//Position() and Rotation() return the commanded pose of a kinematic body, not a stepped one,
+	//so the movement per frame does not depend on the physics rate.
 	glm::quat rotation = Rotation();
 	if (turns)
 	{
-		const glm::quat yaw = glm::angleAxis(-glm::radians(settings.turnSpeed * dt), glm::vec3(0.f, 1.f, 0.f));
+		const glm::quat yaw = glm::angleAxis(-glm::radians(turnDegrees), glm::vec3(0.f, 1.f, 0.f));
 		rotation = glm::normalize(yaw * rotation);
 	}
 
@@ -102,6 +108,13 @@ void AnimatedObject::ApplyClipMotion(float dt)
 		position += rotation * LocalDirection(settings.direction) * (settings.moveSpeed * dt);
 
 	Move(position, rotation);
+}
+
+void AnimatedObject::SetController(std::unique_ptr<IController> newController)
+{
+	if (newController)
+		newController->OnAttach(*this);
+	controller = std::move(newController);
 }
 
 void AnimatedObject::UploadPose(const ShaderProgram& shader) const

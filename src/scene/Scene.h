@@ -6,6 +6,7 @@
 #include "input/InputHandler.h"
 #include "camera/Camera.h"
 #include "camera/FreeCameraController.h"
+#include "camera/FollowCameraController.h"
 
 #include "graphics/Skybox.h"
 
@@ -54,16 +55,20 @@ class Scene
 
 		Camera freeCamera;
 		FreeCameraController freeCtrl;
+		Camera followCamera;
+		FollowCameraController followCtrl;
 		Camera* activeCamera = &freeCamera;
 
 		ShaderProgram& modelShader;
 
-		AnimatedObject* mutant = nullptr;
-		SceneObject* testBox = nullptr;
+		AnimatedObject* mutant = nullptr; //test
+		SceneObject* testBox = nullptr; //test
 		std::vector<std::unique_ptr<SceneObject>> objects;
 
 		LightSet lights;
 		ShadowRenderer shadows;
 
 		Skybox skybox;
+
+		void ToggleFollow(const InputHandler& input); //test
 };

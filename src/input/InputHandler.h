@@ -7,6 +7,8 @@
 #include <glm/vec2.hpp> 
 #include <GLFW/glfw3.h>
 
+#include "Button.h"
+
 class Window;
 
 class InputHandler
@@ -28,6 +30,10 @@ class InputHandler
 		void SetCursorCaptured(bool captured);
 		bool CursorCaptured() const { return captured; }
 		void ToggleCursorCaptured() { SetCursorCaptured(!captured); }
+
+		bool ButtonDown(Button button) const { return button.kind == Button::Kind::Key ? KeyDown(button.code) : MouseDown(button.code); }
+		bool ButtonPressed(Button button) const { return button.kind == Button::Kind::Key ? KeyPressed(button.code) : MousePressed(button.code); }
+		bool ButtonReleased(Button button) const { return button.kind == Button::Kind::Key ? KeyReleased(button.code) : MouseReleased(button.code); }
 
 		//keyboard
 		bool KeyDown(int key) const { return keys.Valid(key) && keys.down[key]; }

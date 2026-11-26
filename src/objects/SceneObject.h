@@ -77,6 +77,9 @@ class SceneObject
 			return static_cast<SceneObject*>(collisionObject->getUserPointer());
 		}
 
+		//If there is one, the follow camera takes its yaw from here.
+		float HeadingDegrees() const;
+
 	protected:
 		//Called by Draw and DrawShadow with the shader in use. Default: has_anim = false
 		//Animated objects override it to upload has_anim = true and the bone matrices

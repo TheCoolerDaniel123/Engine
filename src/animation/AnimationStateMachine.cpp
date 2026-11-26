@@ -38,6 +38,12 @@ bool AnimationStateMachine::Request(std::string_view name, bool force)
 		return false;
 	}
 
+	if (*index == current)
+	{
+		sustained = true; //a held key asks for its clip every frame: keep it going, never restart it
+		return true;
+	}
+
 	if (CurrentSettings().uninterruptible)
 	{
 		if (!set->At(*index).settings.queueable)
@@ -48,18 +54,35 @@ bool AnimationStateMachine::Request(std::string_view name, bool force)
 	}
 
 	queued = index;
-	immediate = force && *index != current; //a forced request for the clip that already plays must not restart it
+	immediate = force;
 	return true;
+}
+
+void AnimationStateMachine::RequestIdle()
+{
+	if (CurrentSettings().uninterruptible || queued)
+		return;
+
+	const auto& idle = set->Idle();
+	if (std::ranges::find(idle, current) != idle.end())
+		return; //already idle: do not restart it
+
+	queued = NextIdle();
+	immediate = true;
 }
 
 std::optional<std::size_t> AnimationStateMachine::Update(float dt)
 {
+	const bool sustain = std::exchange(sustained, false);
+	
 	if (queued && immediate) return Start(*queued);
 
 	if (!runTimer.Update(dt)) return std::nullopt;
 
 	//The run is over, the timer has already begun the next one
 	if (queued) return Start(*queued);
+
+	if (sustain) return std::nullopt; //still requested: another run of the same clip, the animator keeps looping
 
 	const ClipSettings& settings = CurrentSettings();
 	if (repeats < settings.maxRepeats && Chance(settings.repeatChance))

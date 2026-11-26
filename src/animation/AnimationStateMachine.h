@@ -28,6 +28,10 @@ class AnimationStateMachine
 		//is uninterruptible and the requested one is not queueable. Otherwise the clip is queued to start when the
 		//current run ends; with `force` it starts on the next Update (ignored behind an uninterruptible clip)
 		bool Request(std::string_view name, bool force = false);
+		//Return to the idle rotation at once, like a run that has just ended. Does nothing if an idle clip is
+		//already playing, if the current clip is uninterruptible (its run finishes and the idle rotation follows
+		//by itself), or if a clip is queued.
+		void RequestIdle();
 
 		//Advances the run timer; dt in seconds, the scaled delta. Returns the index of the clip that has just
 		//started (the owner must play it from the beginning), or nullopt if the current clip simply goes on.
@@ -55,6 +59,7 @@ class AnimationStateMachine
 
 		std::optional<std::size_t> queued;
 		bool immediate = false; //the queued clip starts on the next Update instead of waiting
+		bool sustained = false; //the current clip was requested again since the last Update
 
 		std::set<std::string, std::less<>> reportedUnknown; //each unknown name is reported once
 };

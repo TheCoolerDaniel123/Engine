@@ -11,6 +11,8 @@
 #include "objects/AnimatedObject.h"
 #include "objects/CapsuleFit.h"
 
+#include "controllers/InputController.h"
+
 #include "debug_overlay/DebugDraw.h"
 #include "debug_overlay/DebugOptions.h"
 #include "debug_overlay/DebugTools.h"
@@ -30,11 +32,29 @@ namespace
 	const glm::vec3 kBoxStart{ 1.5f, 15.f, -2.f };
 	const glm::quat kBoxStartRotation = glm::angleAxis(glm::radians(30.f), glm::normalize(glm::vec3(1.f, 0.f, 1.f)));
 
+	constexpr float kMouseSensitivity = 0.1f; //degrees of heading per pixel
+	constexpr float kRadiusRatio = 0.2f; //capsule radius / height: the capsule follows the torso, limbs stick out
+
 	Material DiffuseMaterial(std::shared_ptr<Texture> texture)
 	{
 		Material material;
 		material.AddTexture(TextureRole::Diffuse, std::move(texture));
 		return material;
+	}
+
+	InputController::Config ObjectControls()
+	{
+		using Role = InputController::Role;
+		using Trigger = InputController::Trigger;
+
+		return {
+			.bindings = {
+				{.button = Button::Mouse(GLFW_MOUSE_BUTTON_LEFT), .clip = "Attack", .role = Role::Action, .trigger = Trigger::Pressed },
+				{.button = Button::Key(GLFW_KEY_W), .clip = "Forward" },
+				{.button = Button::Key(GLFW_KEY_S), .clip = "Back" },
+				{.button = Button::Key(GLFW_KEY_A), .clip = "Left" },
+				{.button = Button::Key(GLFW_KEY_D), .clip = "Right" } },
+			.mouseTurn = kMouseSensitivity };
 	}
 }
 
@@ -54,6 +74,10 @@ Scene::Scene(
 
 	freeCamera.SetPosition(glm::vec3(0.f, 4.f, 2.f));
 
+	followCtrl.sensitivity = kMouseSensitivity;
+	followCtrl.distance = 12.f;
+	followCtrl.height = 6.f;
+
 	shadows.params.dir.center = glm::vec3(0.f, 0.f, -5.f);
 	lights.dir = DirLight{ .direction = glm::normalize(glm::vec3(-0.4f, -1.f, -0.6f)) };
 	lights.point.push_back(PointLight{ .position = { 2.f, 1.f, -5.f }, .diffuse = { 1.f, 0.4f, 0.2f } });
@@ -72,8 +96,11 @@ Scene::Scene(
 	auto atk = std::make_shared<const Animation>(Animation::Load("assets/models/test/mutant/Attacking.dae"));
 	auto clips = std::make_shared<AnimationSet>();
 	clips->AddIdle("Idle", stand);
-	clips->Add("Run", run, { .moveSpeed = 1.f, .direction = ClipSettings::Direction::Forward, .cycles = 2.f, .queueable = true });
-	clips->Add("Attack", atk, { .turnSpeed = -10.f, .cycles = 1.f, .uninterruptible = true });
+	clips->Add("Forward", run, { .moveSpeed = 3.f, .direction = ClipSettings::Direction::Forward });
+	clips->Add("Back", run, { .moveSpeed = 2.f, .direction = ClipSettings::Direction::Backward });
+	clips->Add("Left", run, { .moveSpeed = 2.f, .direction = ClipSettings::Direction::Left });
+	clips->Add("Right", run, { .moveSpeed = 2.f, .direction = ClipSettings::Direction::Right });
+	clips->Add("Attack", atk, { .turnSpeed = -10.f, .cycles = 1.f, .uninterruptible = true, .blocksLook = true, .blocksMovement = true });
 
 	const auto model = models.Load("test/mutant/mutant.dae");
 
@@ -82,7 +109,6 @@ Scene::Scene(
 		.rotation = glm::angleAxis(glm::radians(180.f), glm::vec3(0.f, 1.f, 0.f)),
 		.scale = glm::vec3(4.f) };
 
-	constexpr float kRadiusRatio = .2f;
 	const CapsuleFit probe = FitCapsule(model->Bounds(), visual.rotation, visual.scale);
 	const CapsuleFit fit = FitCapsule(model->Bounds(), visual.rotation, visual.scale, kRadiusRatio * probe.height);
 	visual.offset = fit.visualOffset;
@@ -137,7 +163,9 @@ Scene::Scene(
 void Scene::OnResize(int w, int h)
 {
 	if (w == 0 || h == 0) return;
-	freeCamera.SetAspect(static_cast<float>(w) / h);
+	const float aspect = static_cast<float>(w) / h;
+	freeCamera.SetAspect(aspect);
+	followCamera.SetAspect(aspect);
 }
 
 void Scene::Update(float dt, const InputHandler& input)
@@ -150,13 +178,14 @@ void Scene::Update(float dt, const InputHandler& input)
 		lights.spot[0].direction = activeCamera->Front();
 	}
 
+	if (input.KeyPressed(GLFW_KEY_C)) ToggleFollow(input);
 	if (input.KeyPressed(GLFW_KEY_R)) testBox->Teleport(kBoxStart, kBoxStartRotation);
-	if (input.KeyPressed(GLFW_KEY_1)) mutant->Request("Run", true);
-	if (input.KeyPressed(GLFW_KEY_2)) mutant->Request("Attack", true);
-	if (input.KeyPressed(GLFW_KEY_3)) mutant->Request("Idle");
 
 	for (const auto& o : objects) o->Update(dt);
 	physics.Step(dt);
+
+	if (activeCamera == &followCamera) followCtrl.Update(followCamera, mutant->Position(), mutant->HeadingDegrees(), input);
+	else freeCtrl.Update(freeCamera, input, dt);
 }
 
 void Scene::Render()
@@ -244,3 +273,17 @@ void Scene::RenderOverlay(DepthViewer& viewer, const DebugOptions& options)
 }
 
 Scene::~Scene() {}
+
+void Scene::ToggleFollow(const InputHandler& input)
+{
+	if (activeCamera == &followCamera)
+	{
+		mutant->SetController(nullptr);
+		activeCamera = &freeCamera;
+		return;
+	}
+
+	mutant->SetController(std::make_unique<InputController>(input, ObjectControls()));
+	followCamera.SetOrientation(mutant->HeadingDegrees(), -15.f); //look along the heading, slightly down
+	activeCamera = &followCamera;
+}

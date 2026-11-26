@@ -1,6 +1,7 @@
 #include "objects/SceneObject.h"
 
 #include <utility>
+#include <cmath>
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -67,4 +68,10 @@ void SceneObject::DrawGeometry(const ShaderProgram& shader) const
 	SetModelMatrix(shader, ModelMatrix());
 	UploadPose(shader);
 	visual.model->DrawGeometry();
+}
+
+float SceneObject::HeadingDegrees() const
+{
+	const glm::vec3 forward = Rotation() * glm::vec3(0.f, 0.f, -1.f);
+	return glm::degrees(std::atan2(forward.z, forward.x));
 }
