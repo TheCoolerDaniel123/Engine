@@ -28,6 +28,7 @@ namespace
 
 		Model& out;
 		BoneMap bones;
+		std::vector<glm::mat4> bindPose; //indexed by bone id, grows together with bones
 
 		std::unordered_map<std::string, glm::mat4> nodeGlobals; //bind pose of the file's own hierarchy
 		Aabb skinnedBounds; //weighted vertices, skinned in that pose
@@ -143,6 +144,14 @@ namespace
 					BoneInfo{ static_cast<int>(bones.size()), assimp_convert::ToGlm(bone->mOffsetMatrix) });
 				const int id = it->second.id;
 
+				if (inserted)
+				{
+					const auto node = nodeGlobals.find(bone->mName.C_Str());
+					if (node == nodeGlobals.end())
+						throw std::runtime_error(std::format("Bone '{}' has no node in the hierarchy", bone->mName.C_Str()));
+					bindPose.push_back(node->second * it->second.offset); //the id equals the index
+				}
+
 				for (unsigned w = 0; w < bone->mNumWeights; ++w)
 				{
 					const aiVertexWeight& vw = bone->mWeights[w];
@@ -216,12 +225,15 @@ Model LoadModel(const fs::path& path, TextureLibrary& textures)
 
 	loader.ProcessNode(scene->mRootNode, scene);
 	result.SetBones(std::move(loader.bones));
+	result.SetBindPose(std::move(loader.bindPose));
 
 	if (!loader.skinnedBounds.IsEmpty())
 		result.SetBounds(loader.skinnedBounds);
 
-	if (result.IsAnimated())
+	if (result.IsSkinned())
 		result.SetSpecular(glm::vec3(0.01f), 64.f); //applied to the whole model
+
+	result.Validate();
 
 	return result;
 } 

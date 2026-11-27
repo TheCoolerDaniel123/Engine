@@ -14,7 +14,7 @@ namespace
 	{
 		if (!visual.model)
 			throw std::invalid_argument("AnimatedObject: no model");
-		if (!visual.model->IsAnimated())
+		if (!visual.model->IsSkinned())
 			throw std::invalid_argument("AnimatedObject: the model has no skeleton");
 		return visual.model->Bones();
 	}

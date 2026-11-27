@@ -79,8 +79,8 @@ class SceneObject
 		float HeadingDegrees() const;
 
 	protected:
-		//Called by Draw and DrawShadow with the shader in use. Default: has_anim = false
-		//Animated objects override it to upload has_anim = true and the bone matrices
+		//Called by Draw and DrawShadow with the shader in use. Sets has_skin depending on if model IsSkinned
+		//Animated objects override it to upload has_skin = true and the bone matrices
 		virtual void UploadPose(const ShaderProgram& shader) const;
 
 	private:

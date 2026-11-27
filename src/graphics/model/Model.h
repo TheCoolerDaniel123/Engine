@@ -25,27 +25,31 @@ class Model
 			parts.push_back({ std::move(mesh), std::move(material) });
 		}
 
-		//The shader must already be in use.
+		//The shader must already be in use
 		void Draw(const ShaderProgram& shader) const;
 		void DrawGeometry() const;
 
+		//Filled by ModelLoader before the model is shared;
+		//it is immutable afterwards (only handed out as shared_ptr<const Model>)
+		void SetBones(BoneMap map) { bones = std::move(map); }
+		void SetBounds(const Aabb& newBounds) { bounds = newBounds; }
+		void SetBindPose(std::vector<glm::mat4> matrices) { bindPose = std::move(matrices); }
 		void SetSpecular(const glm::vec3& specular, float shininess);
 
+		void Validate() const;
+
 		const BoneMap& Bones() const { return bones; }
-		void SetBones(BoneMap map) { bones = std::move(map); }
-
-		//Of all parts, in the space the model is drawn in (before the Visual's transform): the vertices as stored
-		//for a static model, skinned in the bind pose for a skinned one. Animation can move parts outside of it
 		const Aabb& Bounds() const { return bounds; }
-		void SetBounds(const Aabb& newBounds) { bounds = newBounds; }
+		const std::vector<glm::mat4>& BindPose() const { return bindPose; } //global bind transform x offset, indexed by bone id
+		
+		bool IsSkinned() const { return !bones.empty(); }
 
-		bool IsAnimated() const { return !bones.empty(); }
-
-		static std::shared_ptr<const Model> Single(Mesh mesh, Material material);
+		static std::shared_ptr<const Model> FromMesh(Mesh mesh, Material material);
 
 	private:
 		std::vector<Part> parts;
 		BoneMap bones; //Empty for a model without a skeleton.
+		std::vector<glm::mat4> bindPose;
 
 		Aabb bounds;
 };

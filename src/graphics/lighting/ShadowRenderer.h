@@ -37,7 +37,7 @@ class ShadowRenderer
 		struct Params { DirParams dir; PointParams point; SpotParams spot; };
 
 		//Draw every shadow caster with the given depth shader: set `model` and, for skinned meshes,
-		//`has_anim` and the bone matrices. No materials are needed.
+		//`has_skin` and the bone matrices. No materials are needed.
 		using DrawCasters = std::function<void(const ShaderProgram& depthShader)>;
 
 		ShadowRenderer(

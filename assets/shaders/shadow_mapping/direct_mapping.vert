@@ -11,7 +11,7 @@ void main()
 {
     vec4 pos = vec4(aPos, 1.0f);
      
-    if(has_anim)
+    if(has_skin)
     {
 	    BoneMatricesRes res = CalcBoneMatrices(CALC_POS);
 	    pos = res.totalPosition;

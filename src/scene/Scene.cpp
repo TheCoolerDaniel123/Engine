@@ -91,7 +91,6 @@ Scene::Scene(
 	lights.spot.push_back(flashlight);
 
 	//dude
-	/*
 	const auto mod = models.Load("test/dude/dude.dae");
 
 	SceneObject::Visual vis{
@@ -104,7 +103,7 @@ Scene::Scene(
 			.position = { -4.f, 0.f, 0.f },
 			.rotation = glm::angleAxis(glm::radians(90.f), glm::vec3(0.f, 1.f, 0.f)),
 			.visual = std::move(vis) });
-	objects.push_back(std::move(obj)); */
+	objects.push_back(std::move(obj));
 
 	//mutant
 	auto run = std::make_shared<const Animation>(Animation::Load("assets/models/test/mutant/Running.dae"));
@@ -148,7 +147,7 @@ Scene::Scene(
 				.type = BodyType::Static,
 				.restitution = 0.5f },
 			.visual = {
-				.model = Model::Single(Primitives::Quad(10.f),
+				.model = Model::FromMesh(Primitives::Quad(10.f),
 					DiffuseMaterial(textures.Load2D("test/wood.jpg", {.flipVertically = true }))),
 				.rotation = glm::angleAxis(glm::radians(-90.f), glm::vec3(1.f, 0.f, 0.f)),
 				.castsShadow = false } }));
@@ -162,24 +161,36 @@ Scene::Scene(
 				.shape = CollisionShape::StaticPlane({ 0.f, 1.f, 0.f }, 0.f),
 				.type = BodyType::Static },
 			.visual = {
-				.model = Model::Single(Primitives::Quad(10.f), DiffuseMaterial(textures.Load2D("test/wall.jpg", {.flipVertically = true }))),
+				.model = Model::FromMesh(Primitives::Quad(10.f), DiffuseMaterial(textures.Load2D("test/wall.jpg", {.flipVertically = true }))),
 				.rotation = glm::angleAxis(glm::radians(-90.f), glm::vec3(1.f, 0.f, 0.f)),
 				.castsShadow = false } }));
 
 	//falling box
-	auto box = std::make_unique<SceneObject>(physics, SceneObject::Desc{
-		.position = kBoxStart,
-		.rotation = kBoxStartRotation,
-		.body = RigidBody::Desc{
-			.shape = CollisionShape::Box(kBoxHalfExtents),
-			.type = BodyType::Dynamic,
-			.mass = 8.f,
-			.restitution = 0.5f },
-		.visual = {
-			.model = Model::Single(Primitives::Box(kBoxHalfExtents),
-				DiffuseMaterial(textures.Load2D("test/wood.jpg", {.flipVertically = true }))) } });
+	auto box = std::make_unique<SceneObject>(physics,
+		SceneObject::Desc{
+			.position = kBoxStart,
+			.rotation = kBoxStartRotation,
+			.body = RigidBody::Desc{
+				.shape = CollisionShape::Box(kBoxHalfExtents),
+				.type = BodyType::Dynamic,
+				.mass = 8.f,
+				.restitution = 0.5f },
+			.visual = {
+				.model = Model::FromMesh(Primitives::Box(kBoxHalfExtents),
+					DiffuseMaterial(textures.Load2D("test/wood.jpg", {.flipVertically = true }))) } });
 	testBox = box.get();
 	objects.push_back(std::move(box));
+
+	//speaker
+	auto speaker = std::make_unique<SceneObject>(physics,
+		SceneObject::Desc{
+			.position = glm::vec3(5.f, 2.f, 5.f),
+			.rotation = glm::angleAxis(glm::radians(-90.f), glm::vec3(1.f, 0.f, 0.f)),
+			.visual = {
+				.model = models.Load("test/speaker/speaker.dae"),
+				.scale = glm::vec3(10.f) }
+		});
+	objects.push_back(std::move(speaker));
 }
 
 void Scene::OnResize(int w, int h)

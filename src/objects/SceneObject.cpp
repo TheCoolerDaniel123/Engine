@@ -51,7 +51,14 @@ void SceneObject::Move(const glm::vec3& p, const glm::quat& r)
 
 void SceneObject::UploadPose(const ShaderProgram& shader) const
 {
-	shader.Set(ShaderNames::Settings::UseAnimation, false);
+	if (visual.model->IsSkinned())
+	{
+		//the same two uploads as Animator::Upload, with the bind pose instead of the animated one
+		shader.Set(ShaderNames::Settings::UseSkinning, true);
+		shader.Set(ShaderNames::Matrices::BonesArray, std::span<const glm::mat4>(visual.model->BindPose()));
+	}
+	else
+		shader.Set(ShaderNames::Settings::UseSkinning, false);
 }
 
 void SceneObject::Draw(const ShaderProgram& shader) const

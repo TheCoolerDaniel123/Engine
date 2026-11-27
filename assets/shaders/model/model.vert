@@ -25,7 +25,7 @@ void main()
     vec3 norm = aNormal;
     vec4 pos = vec4(aPos, 1.0f);
 
-    if(has_anim)
+    if(has_skin)
     {
 	    bool calc_norm = has_lighting ? CALC_ALL : CALC_POS;
 	    BoneMatricesRes res = CalcBoneMatrices(calc_norm);

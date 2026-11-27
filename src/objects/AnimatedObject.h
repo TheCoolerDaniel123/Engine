@@ -40,7 +40,7 @@ class AnimatedObject : public SceneObject
 		void Turn(float degrees) { pendingTurn += degrees; }
 
 	protected:
-		//Uploads has_anim = true and the bone matrices, in the main pass and in the shadow passes
+		//Uploads has_skin = true and the bone matrices, in the main pass and in the shadow passes
 		void UploadPose(const ShaderProgram& shader) const override;
 
 	private:

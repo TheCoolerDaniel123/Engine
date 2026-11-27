@@ -38,7 +38,7 @@ namespace ShaderNames
 		inline constexpr std::string_view UseSpecularMapping = "has_spec";
 		inline constexpr std::string_view UseNormalMapping   = "has_norm";
 		inline constexpr std::string_view UseHeightMapping   = "has_height";
-		inline constexpr std::string_view UseAnimation       = "has_anim";
+		inline constexpr std::string_view UseSkinning       = "has_skin";
 		inline constexpr std::string_view UseShadows         = "has_shadow";
 		inline constexpr std::string_view UseLighting        = "has_lighting";
 	}

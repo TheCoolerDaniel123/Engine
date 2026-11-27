@@ -22,7 +22,7 @@ void main()
     vec3 tangent = aTangent;
     vec3 bitangent = aBitangent;
 
-    if (has_anim)
+    if (has_skin)
     {
         BoneMatricesRes res = CalcBoneMatrices(true, true);
         pos = res.totalPosition;

@@ -26,7 +26,7 @@ class Animator
 		float TimeSeconds() const;
 		const std::vector<glm::mat4>& FinalMatrices() const { return finalMatrices; }
 
-		//The shader must be in use. Sets has_anim = true and the bone matrices (one call for the whole array)
+		//The shader must be in use. Sets has_skin = true and the bone matrices (one call for the whole array)
 		void Upload(const ShaderProgram& shader) const;
 
 	private:

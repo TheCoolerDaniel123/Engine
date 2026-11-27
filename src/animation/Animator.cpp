@@ -98,6 +98,6 @@ float Animator::TimeSeconds() const
 
 void Animator::Upload(const ShaderProgram& shader) const
 {
-	shader.Set(ShaderNames::Settings::UseAnimation, true);
+	shader.Set(ShaderNames::Settings::UseSkinning, true);
 	shader.Set(ShaderNames::Matrices::BonesArray, std::span<const glm::mat4>(finalMatrices));
 }
