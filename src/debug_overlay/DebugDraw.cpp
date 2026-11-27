@@ -59,6 +59,15 @@ void DebugDraw::CubeEdges(const glm::vec3(&c)[8], const glm::vec3& color)
 				Line(c[i], c[i | bit], color);
 }
 
+void DebugDraw::Box(const glm::mat4& transform, const glm::vec3& h, const glm::vec3& color)
+{
+	glm::vec3 corners[8];
+	for (int i = 0; i < 8; ++i)
+		corners[i] = glm::vec3(transform * glm::vec4((i & 1) ? h.x : -h.x, (i & 2) ? h.y : -h.y,
+			(i & 4) ? h.z : -h.z, 1.f));
+	CubeEdges(corners, color);
+}
+
 void DebugDraw::Frustum(const glm::mat4& viewProjection, const glm::vec3& color)
 {
 	const glm::mat4 inverse = glm::inverse(viewProjection);

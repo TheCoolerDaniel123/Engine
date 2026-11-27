@@ -45,7 +45,6 @@ class SceneObject
 		SceneObject& operator=(const SceneObject&) = delete;
 		SceneObject(SceneObject&&) = delete;
 		SceneObject& operator=(SceneObject&&) = delete;
-
 		
 		virtual void Update(float dt) {} //before the physics step
 
@@ -66,7 +65,6 @@ class SceneObject
 		//the pose is simply set. Throws std::logic_error; for a Static or Dynamic body use Teleport
 		void Move(const glm::vec3& position, const glm::quat& rotation);
 
-		RigidBody* Body() { return body ? &*body : nullptr; } //null if there is no body
 		const RigidBody* Body() const { return body ? &*body : nullptr; }
 		const Visual& GetVisual() const { return visual; }
 

@@ -7,6 +7,24 @@
 #include "physics/BulletConverter.h"
 #include "physics/PhysicsWorld.h"
 
+namespace
+{
+	struct SweepCallback : btCollisionWorld::ClosestConvexResultCallback
+	{
+		SweepCallback(const btVector3& from, const btVector3& to, const btCollisionObject* me, int mask):
+			ClosestConvexResultCallback(from, to), self(me) { m_collisionFilterMask = mask; }
+
+		bool needsCollision(btBroadphaseProxy* proxy) const override
+		{
+			if (proxy->m_clientObject == static_cast<const void*>(self))
+				return false; 
+			return ClosestConvexResultCallback::needsCollision(proxy);
+		}
+
+		const btCollisionObject* self;
+	};
+}
+
 RigidBody::RigidBody(PhysicsWorld& w, const Desc& desc, const glm::vec3& position, const glm::quat& rotation):
 	world(&w), type(desc.type), shape(desc.shape)
 {
@@ -98,4 +116,36 @@ void RigidBody::SetLinearVelocity(const glm::vec3& velocity)
 {
 	body->activate();
 	body->setLinearVelocity(ToBt(velocity));
+}
+
+std::optional<RigidBody::SweepHit> RigidBody::Sweep(
+	const glm::vec3& position, const glm::quat& rotation,
+	const glm::vec3& motion, int mask) const
+{
+	btCollisionShape* collisionShape = body->getCollisionShape();
+	const btTransform start(ToBt(rotation), ToBt(position));
+	const btVector3 delta = ToBt(motion);
+
+	std::optional<RigidBody::SweepHit> nearest;
+	const auto sweep = [&](const btConvexShape& convex, const btTransform& from)
+		{
+			const btTransform to(from.getBasis(), from.getOrigin() + delta);
+			SweepCallback callback(from.getOrigin(), to.getOrigin(), body.get(), mask);
+			world->Native().convexSweepTest(&convex, from, to, callback);
+
+			if (callback.hasHit() && (!nearest || callback.m_closestHitFraction < nearest->fraction))
+				nearest = RigidBody::SweepHit{ callback.m_closestHitFraction, ToGlm(callback.m_hitNormalWorld) };
+		};
+
+	if (collisionShape->isConvex())
+		sweep(static_cast<const btConvexShape&>(*collisionShape), start);
+	else if (collisionShape->isCompound())
+	{
+		const auto& compound = static_cast<const btCompoundShape&>(*collisionShape);
+		for (int i = 0; i < compound.getNumChildShapes(); ++i)
+			if (compound.getChildShape(i)->isConvex())
+				sweep(static_cast<const btConvexShape&>(*compound.getChildShape(i)), start * compound.getChildTransform(i));
+	}
+
+	return nearest;
 }

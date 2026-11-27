@@ -90,6 +90,22 @@ Scene::Scene(
 	flashlight.direction = glm::vec3(0.0f, 0.0f, -1.0f);
 	lights.spot.push_back(flashlight);
 
+	//dude
+	/*
+	const auto mod = models.Load("test/dude/dude.dae");
+
+	SceneObject::Visual vis{
+		.model = mod,
+		.rotation = glm::angleAxis(glm::radians(180.f), glm::vec3(0.f, 1.f, 0.f)),
+		.scale = glm::vec3(4.f) };
+
+	auto obj = std::make_unique<SceneObject>(physics,
+		SceneObject::Desc{
+			.position = { -4.f, 0.f, 0.f },
+			.rotation = glm::angleAxis(glm::radians(90.f), glm::vec3(0.f, 1.f, 0.f)),
+			.visual = std::move(vis) });
+	objects.push_back(std::move(obj)); */
+
 	//mutant
 	auto run = std::make_shared<const Animation>(Animation::Load("assets/models/test/mutant/Running.dae"));
 	auto stand = std::make_shared<const Animation>(Animation::Load("assets/models/test/mutant/Standing.dae"));
@@ -107,11 +123,12 @@ Scene::Scene(
 	SceneObject::Visual visual{
 		.model = model,
 		.rotation = glm::angleAxis(glm::radians(180.f), glm::vec3(0.f, 1.f, 0.f)),
-		.scale = glm::vec3(4.f) };
+		.scale = glm::vec3(4.f)};
 
 	const CapsuleFit probe = FitCapsule(model->Bounds(), visual.rotation, visual.scale);
 	const CapsuleFit fit = FitCapsule(model->Bounds(), visual.rotation, visual.scale, kRadiusRatio * probe.height);
 	visual.offset = fit.visualOffset;
+	//visual.offset = glm::vec3(0.f);
 
 	auto object = std::make_unique<AnimatedObject>(physics,
 		SceneObject::Desc{
@@ -140,8 +157,13 @@ Scene::Scene(
 	objects.push_back(std::make_unique<SceneObject>(physics,
 		SceneObject::Desc{
 			.position = { 0.f, 0.f, -10.f },
+			.rotation = glm::quat(glm::vec3(0.f, 1.f, 0.f), glm::normalize(glm::vec3(0.f, 0.f, 1.f))),
+			.body = RigidBody::Desc{
+				.shape = CollisionShape::StaticPlane({ 0.f, 1.f, 0.f }, 0.f),
+				.type = BodyType::Static },
 			.visual = {
 				.model = Model::Single(Primitives::Quad(10.f), DiffuseMaterial(textures.Load2D("test/wall.jpg", {.flipVertically = true }))),
+				.rotation = glm::angleAxis(glm::radians(-90.f), glm::vec3(1.f, 0.f, 0.f)),
 				.castsShadow = false } }));
 
 	//falling box
@@ -218,8 +240,12 @@ void Scene::RenderDebug(DebugTools& tools, const DebugOptions& options)
 		for (const auto& o : objects)
 			if (o->GetVisual().model)
 			{
-				tools.normals.Draw(*activeCamera, *o);
+				tools.normals.Draw(*activeCamera, *o, .2f, 1);
 				tools.lines.Axes(o->PoseMatrix(), 1.f); //object's frame, not the model matrix: scale would shrink the axes
+				
+				const Aabb& b = o->GetVisual().model->Bounds();
+				tools.lines.Box(o->ModelMatrix() * glm::translate(glm::mat4(1.f), b.Center()),
+					b.Size() / 2.f, glm::vec3(1.f, 0.f, 1.f));
 			}
 
 	if (options.lights)

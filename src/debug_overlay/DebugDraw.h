@@ -20,6 +20,7 @@ class DebugDraw
 
 		void Line(const glm::vec3& from, const glm::vec3& to, const glm::vec3& color);
 		void Axes(const glm::mat4& transform, float length = 1.f); //X red, Y green, Z blue
+		void Box(const glm::mat4& transform, const glm::vec3& h, const glm::vec3& color);
 		void Sphere(const glm::vec3& center, float radius, const glm::vec3& color, int segments = 24);
 		void Cone(const glm::vec3& apex, const glm::vec3& direction, float length, float halfAngleRadians, const glm::vec3& color);
 		void Frustum(const glm::mat4& viewProjection, const glm::vec3& color); //e.g. a shadow volume

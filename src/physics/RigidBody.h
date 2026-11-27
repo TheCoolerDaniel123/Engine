@@ -4,6 +4,7 @@
 #include <optional>
 
 #include <btBulletDynamicsCommon.h>
+#include <optional>
 
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -34,6 +35,12 @@ class RigidBody
 			std::optional<int> mask; //what it collides with; with both unset Bullet picks filters by body type
 		};
 
+		struct SweepHit
+		{
+			float fraction = 1.f; //0..1: how far along the motion the shape got before touching something
+			glm::vec3 normal{ 0.f }; //of the surface that was hit, in world space; its sign is not guaranteed
+		};
+
 		//Throws std::invalid_argument: no shape, Dynamic with mass <= 0, or Dynamic with a concave shape.
 		RigidBody(PhysicsWorld& world, const Desc& desc, const glm::vec3& position = glm::vec3(0.f), const glm::quat& rotation = glm::quat(1.f, 0.f, 0.f, 0.f));
 		~RigidBody();
@@ -62,7 +69,11 @@ class RigidBody
 		glm::vec3 LinearVelocity() const;
 		void SetLinearVelocity(const glm::vec3& velocity);
 
-		btRigidBody& Native() { return *body; }
+		std::optional<RigidBody::SweepHit> Sweep(
+			const glm::vec3& position, const glm::quat& rotation, const glm::vec3& motion,
+			int mask = btBroadphaseProxy::StaticFilter) const;
+
+		btRigidBody& Native() { return *body; } //wrap in the future
 
 	private:
 		btTransform Pose() const;

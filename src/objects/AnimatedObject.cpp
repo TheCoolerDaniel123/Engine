@@ -6,6 +6,7 @@
 #include <glm/gtc/quaternion.hpp>
 
 #include "graphics/model/Model.h"
+#include "physics/CollideAndSlide.h"
 
 namespace
 {
@@ -105,7 +106,12 @@ void AnimatedObject::ApplyClipMotion(float dt)
 
 	glm::vec3 position = Position();
 	if (moves)
-		position += rotation * LocalDirection(settings.direction) * (settings.moveSpeed * dt);
+	{
+		const glm::vec3 motion = rotation * LocalDirection(settings.direction) * (settings.moveSpeed * dt);
+		const RigidBody* body = Body();
+		position = body ? CollideAndSlide(*body, position, rotation, motion) : position + motion;
+	}
+		
 
 	Move(position, rotation);
 }
