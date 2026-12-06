@@ -23,6 +23,21 @@ namespace
 
 		const btCollisionObject* self;
 	};
+
+	struct RayCallback : btCollisionWorld::ClosestRayResultCallback
+	{
+		RayCallback(const btVector3& from, const btVector3& to, const btCollisionObject* me, int mask):
+			ClosestRayResultCallback(from, to), self(me) { m_collisionFilterMask = mask; }
+
+		bool needsCollision(btBroadphaseProxy* proxy) const override
+		{
+			if (proxy->m_clientObject == static_cast<const void*>(self))
+				return false; //the body does not hit itself
+			return ClosestRayResultCallback::needsCollision(proxy);
+		}
+
+		const btCollisionObject* self;
+	};
 }
 
 RigidBody::RigidBody(PhysicsWorld& w, const Desc& desc, const glm::vec3& position, const glm::quat& rotation):
@@ -134,7 +149,7 @@ std::optional<RigidBody::SweepHit> RigidBody::Sweep(
 			world->Native().convexSweepTest(&convex, from, to, callback);
 
 			if (callback.hasHit() && (!nearest || callback.m_closestHitFraction < nearest->fraction))
-				nearest = RigidBody::SweepHit{ callback.m_closestHitFraction, ToGlm(callback.m_hitNormalWorld) };
+				nearest = SweepHit{ callback.m_closestHitFraction, ToGlm(callback.m_hitNormalWorld), ToGlm(callback.m_hitPointWorld) };
 		};
 
 	if (collisionShape->isConvex())
@@ -148,4 +163,14 @@ std::optional<RigidBody::SweepHit> RigidBody::Sweep(
 	}
 
 	return nearest;
+}
+
+std::optional<RigidBody::RayHit> RigidBody::RayCast(const glm::vec3& from, const glm::vec3& to, int mask) const
+{
+	RayCallback callback(ToBt(from), ToBt(to), body.get(), mask);
+	world->Native().rayTest(ToBt(from), ToBt(to), callback);
+
+	if (!callback.hasHit())
+		return std::nullopt;
+	return RayHit{ callback.m_closestHitFraction, ToGlm(callback.m_hitPointWorld), ToGlm(callback.m_hitNormalWorld) };
 }

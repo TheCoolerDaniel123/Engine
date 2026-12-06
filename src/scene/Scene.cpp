@@ -60,7 +60,7 @@ namespace
 
 Scene::Scene(
 	ShaderLibrary& shaders, TextureLibrary& textures, ModelLibrary& models, 
-	const ShadowLimits& shadowLimits, int w, int h)
+	const ShadowLimits& shadowLimits, int width, int height)
 	:
 	modelShader(shaders.Get("model")),
 	shadows(shaders.Get("shadow_dir"), shaders.Get("shadow_omni"), shadowLimits),
@@ -70,7 +70,7 @@ Scene::Scene(
 			"skybox/right.jpg", "skybox/left.jpg", "skybox/top.jpg",
 			"skybox/bottom.jpg", "skybox/front.jpg", "skybox/back.jpg" }))
 {
-	OnResize(w, h);
+	OnResize(width, height);
 
 	freeCamera.SetPosition(glm::vec3(0.f, 4.f, 2.f));
 
@@ -89,21 +89,6 @@ Scene::Scene(
 	flashlight.position = glm::vec3(0.f, 4.f, 0.f);
 	flashlight.direction = glm::vec3(0.0f, 0.0f, -1.0f);
 	lights.spot.push_back(flashlight);
-
-	//dude
-	const auto mod = models.Load("test/dude/dude.dae");
-
-	SceneObject::Visual vis{
-		.model = mod,
-		.rotation = glm::angleAxis(glm::radians(180.f), glm::vec3(0.f, 1.f, 0.f)),
-		.scale = glm::vec3(4.f) };
-
-	auto obj = std::make_unique<SceneObject>(physics,
-		SceneObject::Desc{
-			.position = { -4.f, 0.f, 0.f },
-			.rotation = glm::angleAxis(glm::radians(90.f), glm::vec3(0.f, 1.f, 0.f)),
-			.visual = std::move(vis) });
-	objects.push_back(std::move(obj));
 
 	//mutant
 	auto run = std::make_shared<const Animation>(Animation::Load("assets/models/test/mutant/Running.dae"));
@@ -131,11 +116,13 @@ Scene::Scene(
 
 	auto object = std::make_unique<AnimatedObject>(physics,
 		SceneObject::Desc{
-			.position = { 0.f, 0.f, -4.f },
+			.position = { 4.f, fit.height, -4.f },
 			.rotation = glm::angleAxis(glm::radians(90.f), glm::vec3(0.f, 1.f, 0.f)),
 			.body = RigidBody::Desc{.shape = fit.shape, .type = BodyType::Kinematic },
 			.visual = std::move(visual) },
 		std::move(clips));
+	object->SetMotor({ .stepHeight = 0.2f * fit.height });
+
 	mutant = object.get();
 	objects.push_back(std::move(object));
 
@@ -181,16 +168,32 @@ Scene::Scene(
 	testBox = box.get();
 	objects.push_back(std::move(box));
 
-	//speaker
-	auto speaker = std::make_unique<SceneObject>(physics,
-		SceneObject::Desc{
-			.position = glm::vec3(5.f, 2.f, 5.f),
-			.rotation = glm::angleAxis(glm::radians(-90.f), glm::vec3(1.f, 0.f, 0.f)),
-			.visual = {
-				.model = models.Load("test/speaker/speaker.dae"),
-				.scale = glm::vec3(10.f) }
-		});
-	objects.push_back(std::move(speaker));
+	//test ladder
+	const float h = fit.height;
+	const auto addBlock = [&](const glm::vec3& center, const glm::vec3& half,
+		const glm::quat& rotation = glm::quat(1.f, 0.f, 0.f, 0.f))
+		{
+			objects.push_back(std::make_unique<SceneObject>(physics, SceneObject::Desc{
+				.position = center,
+				.rotation = rotation,
+				.body = RigidBody::Desc{.shape = CollisionShape::Box(half), .type = BodyType::Static },
+				.visual = {.model = Model::FromMesh(Primitives::Box(half),
+					DiffuseMaterial(textures.Load2D("test/wood.jpg", {.flipVertically = true }))) } }));
+		};
+
+	for (int i = 0; i < 3; ++i)
+	{
+		const float top = 0.1f * h * static_cast<float>(i + 1);
+		addBlock({ -(0.6f + 0.4f * static_cast<float>(i)) * h, 0.5f * top, -4.f },
+			{ 0.2f * h, 0.5f * top, 0.4f * h });
+	}
+
+	constexpr float kRampAngle = 49.f;
+	constexpr float angle = glm::radians(kRampAngle);
+	addBlock({ 0.5f * h + 0.8f * h * std::cos(angle), 0.8f * h * std::sin(angle), -4.f },
+		{ 0.8f * h, 0.05f * h, 0.5f * h },
+		glm::angleAxis(angle, glm::vec3(0.f, 0.f, 1.f)));
+	
 }
 
 void Scene::OnResize(int w, int h)

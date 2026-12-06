@@ -9,6 +9,7 @@
 #include "animation/AnimationStateMachine.h"
 #include "animation/Animator.h"
 #include "objects/SceneObject.h"
+#include "objects/Locomotion.h"
 #include "controllers/IController.h"
 
 //A SceneObject whose model is skinned and played by an Animator.
@@ -36,19 +37,23 @@ class AnimatedObject : public SceneObject
 		//Null: the object only plays its idle rotation.
 		void SetController(std::unique_ptr<IController> newController);
 
+		//Gives the object gravity, ground following and stepping onto ledges (see KinematicMotor).
+		void SetMotor(const KinematicMotor::Config& config) { locomotion.SetMotor(config); }
+
 		//Turns around OY. Applied in the next Update together with the clip's turning, pose written once per frame
-		void Turn(float degrees) { pendingTurn += degrees; }
+		void Turn(float degrees) { locomotion.Turn(degrees); }
+
+		void Teleport(const glm::vec3& position, const glm::quat& rotation) override;
 
 	protected:
 		//Uploads has_skin = true and the bone matrices, in the main pass and in the shadow passes
 		void UploadPose(const ShaderProgram& shader) const override;
 
 	private:
-		void ApplyClipMotion(float dt);
-
 		AnimationStateMachine machine;
 		Animator animator;
 
 		std::unique_ptr<IController> controller;
-		float pendingTurn = 0.f;
+
+		Locomotion locomotion;
 };

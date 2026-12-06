@@ -59,7 +59,7 @@ class SceneObject
 
 		glm::mat4 ModelMatrix() const; //Pose * visual offset, rotation and scale
 
-		void Teleport(const glm::vec3& position, const glm::quat& rotation);
+		virtual void Teleport(const glm::vec3& position, const glm::quat& rotation);
 
 		//Per-frame movement driven by code. A kinematic body keeps pushing dynamic ones; without a body
 		//the pose is simply set. Throws std::logic_error; for a Static or Dynamic body use Teleport

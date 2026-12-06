@@ -60,12 +60,21 @@ namespace
 		}
 		return glm::vec3(0.f);
 	}
+
+	//The displacement a clip implies for one frame, in the object's own frame.
+	glm::vec3 ClipMotion(const ClipSettings& settings, float dt)
+	{
+		if (settings.moveSpeed == 0.f)
+			return glm::vec3(0.f);
+		return LocalDirection(settings.direction) * (settings.moveSpeed * dt);
+	}
 }
 
 AnimatedObject::AnimatedObject(PhysicsWorld& world, Desc desc, std::shared_ptr<const AnimationSet> clips, std::uint32_t seed):
 	SceneObject(world, std::move(desc)),
 	machine(std::move(clips), seed),
-	animator(RequireBones(GetVisual()))
+	animator(RequireBones(GetVisual())),
+	locomotion(*this)
 {
 	RequireKinematicIfMoving(machine.Clips(), Body());
 	RequireCompatible(machine.Clips(), GetVisual().model->Bones());
@@ -80,40 +89,15 @@ void AnimatedObject::Update(float dt)
 	if (machine.Update(dt))
 		animator.Play(machine.CurrentClip().animation);
 
-	ApplyClipMotion(dt);
+	const ClipSettings& settings = machine.CurrentSettings();
+	locomotion.Update(ClipMotion(settings, dt), settings.turnSpeed * dt, dt);
 	animator.Update(dt);
 }
 
-void AnimatedObject::ApplyClipMotion(float dt)
+void AnimatedObject::Teleport(const glm::vec3& position, const glm::quat& rotation)
 {
-	const float pendingDegrees = std::exchange(pendingTurn, 0.f); //input during a pause is dropped, not saved up
-	if (dt <= 0.f) return;
-
-	const ClipSettings& settings = machine.CurrentSettings();
-	const float turnDegrees = pendingDegrees + settings.turnSpeed * dt;
-	const bool turns = turnDegrees != 0.f;
-	const bool moves = settings.moveSpeed != 0.f && settings.direction != ClipSettings::Direction::None;
-	if (!turns && !moves) return;
-
-	//Position() and Rotation() return the commanded pose of a kinematic body, not a stepped one,
-	//so the movement per frame does not depend on the physics rate.
-	glm::quat rotation = Rotation();
-	if (turns)
-	{
-		const glm::quat yaw = glm::angleAxis(-glm::radians(turnDegrees), glm::vec3(0.f, 1.f, 0.f));
-		rotation = glm::normalize(yaw * rotation);
-	}
-
-	glm::vec3 position = Position();
-	if (moves)
-	{
-		const glm::vec3 motion = rotation * LocalDirection(settings.direction) * (settings.moveSpeed * dt);
-		const RigidBody* body = Body();
-		position = body ? CollideAndSlide(*body, position, rotation, motion) : position + motion;
-	}
-		
-
-	Move(position, rotation);
+	SceneObject::Teleport(position, rotation);
+	locomotion.Reset();
 }
 
 void AnimatedObject::SetController(std::unique_ptr<IController> newController)
