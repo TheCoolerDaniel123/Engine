@@ -13,7 +13,7 @@
 struct CapsuleFit
 {
 	std::shared_ptr<CollisionShape> shape; //origin at the feet: the capsule stands on y = 0 of the object's pose
-	glm::vec3 visualOffset{ 0.f }; //for Visual::offset: the model's lowest point lands on y = 0, centred on the axis
+	glm::vec3 visualOffset{ 0.f }; //for Visual::offset: the model's lowest point lands on y = 0, its origin (or `center`) on the axis
 	float height = 0.f; //world units
 	float radius = 0.f;
 };
@@ -24,4 +24,4 @@ struct CapsuleFit
 //Throws std::invalid_argument for empty bounds or a zero size.
 CapsuleFit FitCapsule(
 	const Aabb& bounds, const glm::quat& visualRotation, const glm::vec3& visualScale,
-	std::optional<float> radius = std::nullopt);
+	std::optional<float> radius = std::nullopt, std::optional<glm::vec2> center = std::nullopt);

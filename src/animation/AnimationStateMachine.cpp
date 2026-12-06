@@ -63,8 +63,7 @@ void AnimationStateMachine::RequestIdle()
 	if (CurrentSettings().uninterruptible || queued)
 		return;
 
-	const auto& idle = set->Idle();
-	if (std::ranges::find(idle, current) != idle.end())
+	if (IsIdle())
 		return; //already idle: do not restart it
 
 	queued = NextIdle();
@@ -121,4 +120,10 @@ std::size_t AnimationStateMachine::NextIdle()
 bool AnimationStateMachine::Chance(float probability)
 {
 	return std::uniform_real_distribution<float>(0.f, 1.f)(rng) < probability;
+}
+
+bool AnimationStateMachine::IsIdle() const
+{
+	const auto& idle = set->Idle();
+	return std::ranges::find(idle, current) != idle.end();
 }

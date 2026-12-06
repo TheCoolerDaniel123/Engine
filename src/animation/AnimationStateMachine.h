@@ -33,6 +33,8 @@ class AnimationStateMachine
 		//by itself), or if a clip is queued.
 		void RequestIdle();
 
+		bool IsIdle() const;
+
 		//Advances the run timer; dt in seconds, the scaled delta. Returns the index of the clip that has just
 		//started (the owner must play it from the beginning), or nullopt if the current clip simply goes on.
 		std::optional<std::size_t> Update(float dt);

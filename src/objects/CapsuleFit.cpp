@@ -7,7 +7,7 @@
 
 CapsuleFit FitCapsule(
 	const Aabb& bounds, const glm::quat& visualRotation, const glm::vec3& visualScale,
-	std::optional<float> radius)
+	std::optional<float> radius, std::optional<glm::vec2> center)
 {
 	if (bounds.IsEmpty())
 		throw std::invalid_argument("FitCapsule: the model has no geometry");
@@ -32,8 +32,8 @@ CapsuleFit FitCapsule(
 	fit.shape = CollisionShape::Compound(std::move(children));
 
 	//The middle of the model's underside must end up in the object's origin
-	const glm::vec3 center = bounds.Center();
-	const glm::vec3 underside(center.x, bounds.min.y, center.z);
+	const glm::vec2 axis = center.value_or(glm::vec2(0.f));
+	const glm::vec3 underside(axis.x, bounds.min.y, axis.y);
 	fit.visualOffset = -(visualRotation * (visualScale * underside));
 
 	return fit;

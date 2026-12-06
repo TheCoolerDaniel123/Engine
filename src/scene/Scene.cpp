@@ -54,7 +54,10 @@ namespace
 				{.button = Button::Key(GLFW_KEY_S), .clip = "Back" },
 				{.button = Button::Key(GLFW_KEY_A), .clip = "Left" },
 				{.button = Button::Key(GLFW_KEY_D), .clip = "Right" } },
-			.mouseTurn = kMouseSensitivity };
+			.look = {
+				.degreesPerPixel = kMouseSensitivity,
+				.leftClip = "TurnLeft",
+				.rightClip = "TurnRight" } };
 	}
 }
 
@@ -94,13 +97,17 @@ Scene::Scene(
 	auto run = std::make_shared<const Animation>(Animation::Load("assets/models/test/mutant/Running.dae"));
 	auto stand = std::make_shared<const Animation>(Animation::Load("assets/models/test/mutant/Standing.dae"));
 	auto atk = std::make_shared<const Animation>(Animation::Load("assets/models/test/mutant/Attacking.dae"));
+	auto walkR = std::make_shared<const Animation>(Animation::Load("assets/models/test/mutant/WalkingR.dae"));
+	auto walkL = std::make_shared<const Animation>(Animation::Load("assets/models/test/mutant/WalkingL.dae"));
 	auto clips = std::make_shared<AnimationSet>();
 	clips->AddIdle("Idle", stand);
 	clips->Add("Forward", run, { .moveSpeed = 3.f, .direction = ClipSettings::Direction::Forward });
 	clips->Add("Back", run, { .moveSpeed = 2.f, .direction = ClipSettings::Direction::Backward });
-	clips->Add("Left", run, { .moveSpeed = 2.f, .direction = ClipSettings::Direction::Left });
-	clips->Add("Right", run, { .moveSpeed = 2.f, .direction = ClipSettings::Direction::Right });
+	clips->Add("Left", walkL, { .moveSpeed = 2.f, .direction = ClipSettings::Direction::Left });
+	clips->Add("Right", walkR, { .moveSpeed = 2.f, .direction = ClipSettings::Direction::Right });
 	clips->Add("Attack", atk, { .turnSpeed = -10.f, .cycles = 1.f, .uninterruptible = true, .blocksLook = true, .blocksMovement = true });
+	clips->Add("TurnLeft", walkL);
+	clips->Add("TurnRight", walkR);
 
 	const auto model = models.Load("test/mutant/mutant.dae");
 

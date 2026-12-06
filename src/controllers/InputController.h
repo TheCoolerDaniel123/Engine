@@ -30,11 +30,18 @@ class InputController : public IController
 			bool force = true; //start at once instead of waiting for the current run to end
 		};
 
+		struct Look
+		{
+			float degreesPerPixel = 0.1f; //heading change per pixel of horizontal movement; 0 disables looking
+			std::string leftClip, rightClip; //turning in place; both empty: no clips
+			float holdTime = 0.15f; //seconds a clip stays after the input stops: sparse mouse events must not make it flicker
+		};
+
 		struct Config
 		{
 			std::vector<Binding> bindings; //for movement, the first held binding wins
-			float mouseTurn = 0.1f; //degrees of heading per pixel of horizontal mouse movement; 0 disables
 			bool stopOnRelease = true; //when the last movement key goes up, return to idle at once; false: the run finishes
+			Look look;
 		};
 
 		InputController(const InputHandler& input, Config config);
@@ -49,4 +56,7 @@ class InputController : public IController
 
 		const InputHandler& input;
 		Config config;
+
+		float turnHold = 0.f;
+		bool turningRight = false;
 };
