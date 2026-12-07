@@ -25,7 +25,7 @@ class AnimatedObject : public SceneObject
 		//Throws std::length_error (from Animator) if the skeleton has more than kMaxBones bones
 		AnimatedObject(PhysicsWorld& world, Desc desc, std::shared_ptr<const AnimationSet> clips, std::uint32_t seed = std::random_device{}());
 
-		void Update(float dt) override; //State machine, then the clip's motion, then the animation. Pass the scaled delta
+		void Update(float dt) override; //Controller, ground state, state machine, then the clip's motion (see Locomotion), then the animation
 
 		bool Request(std::string_view name, bool force = false) { return machine.Request(name, force); }
 		void RequestIdle() { machine.RequestIdle(); }

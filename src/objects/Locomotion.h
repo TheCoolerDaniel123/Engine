@@ -27,6 +27,9 @@ class Locomotion
 
 		void Update(const glm::vec3& localMotion, float turnDegrees, float dt);
 
+		bool HasMotor() const { return motor.has_value(); }
+		bool Grounded() const { return motor && motor->Grounded(); }
+
 	private:
 		SceneObject& object;
 		std::optional<KinematicMotor> motor;

@@ -27,3 +27,12 @@ std::optional<std::size_t> AnimationSet::Find(std::string_view name) const
 	if (it == index.end()) return std::nullopt;
 	return it->second;
 }
+
+void AnimationSet::SetAirClips(AirClips clips)
+{
+	if (!Find(clips.fall))
+		throw std::invalid_argument(std::format("AnimationSet: unknown fall clip '{}'", clips.fall));
+	if (!clips.land.empty() && !Find(clips.land))
+		throw std::invalid_argument(std::format("AnimationSet: unknown landing clip '{}'", clips.land));
+	air = std::move(clips);
+}

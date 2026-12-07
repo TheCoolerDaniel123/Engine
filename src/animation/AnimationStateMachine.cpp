@@ -14,14 +14,21 @@ AnimationStateMachine::AnimationStateMachine(std::shared_ptr<const AnimationSet>
 		throw std::invalid_argument("AnimationStateMachine: the set needs at least one idle clip");
 
 	Start(set->Idle().front());
+
+	if (const auto& air = set->Air())
+	{
+		fallIndex = set->Find(air->fall);
+		if (!air->land.empty())
+			landIndex = set->Find(air->land);
+	}
 }
 
-std::size_t AnimationStateMachine::Start(std::size_t index)
+std::size_t AnimationStateMachine::Start(std::size_t index, float elapsed)
 {
 	const AnimationSet::Clip& clip = set->At(index);
-
 	current = index;
 	runTimer.Reset(clip.animation->DurationSeconds() * clip.settings.cycles);
+	runTimer.Update(elapsed);
 	repeats = 0;
 	queued.reset();
 	immediate = false;
@@ -37,6 +44,9 @@ bool AnimationStateMachine::Request(std::string_view name, bool force)
 			Log::Message(std::format("Unknown animation clip '{}'", name), Log::LOG_WARNING);
 		return false;
 	}
+
+	if (airborne)
+		return false; //the fall is imposed by the object's state: requests do not queue behind it
 
 	if (*index == current)
 	{
@@ -60,7 +70,7 @@ bool AnimationStateMachine::Request(std::string_view name, bool force)
 
 void AnimationStateMachine::RequestIdle()
 {
-	if (CurrentSettings().uninterruptible || queued)
+	if (airborne || CurrentSettings().uninterruptible || queued)
 		return;
 
 	if (IsIdle())
@@ -74,12 +84,16 @@ std::optional<std::size_t> AnimationStateMachine::Update(float dt)
 {
 	const bool sustain = std::exchange(sustained, false);
 	
-	if (queued && immediate) return Start(*queued);
+	if (airborne && current != *fallIndex) return Start(*fallIndex, dt); //the fall replaces whatever plays
+
+	if (queued && immediate) return Start(*queued, dt);
 
 	if (!runTimer.Update(dt)) return std::nullopt;
 
+	if (airborne) return std::nullopt; //the fall loops until the ground is touched
+
 	//The run is over, the timer has already begun the next one
-	if (queued) return Start(*queued);
+	if (queued) return Start(*queued, dt);
 
 	if (sustain) return std::nullopt; //still requested: another run of the same clip, the animator keeps looping
 
@@ -96,7 +110,7 @@ std::optional<std::size_t> AnimationStateMachine::Update(float dt)
 		repeats = 0;
 		return std::nullopt;
 	}
-	return Start(next);
+	return Start(next, dt);
 }
 
 std::size_t AnimationStateMachine::NextIdle()
@@ -115,6 +129,30 @@ std::size_t AnimationStateMachine::NextIdle()
 	std::size_t pick = std::uniform_int_distribution<std::size_t>(0, candidates - 1)(rng);
 	if (inIdle && pick >= position) ++pick;
 	return idle[pick];
+}
+
+void AnimationStateMachine::SetGrounded(bool grounded, float dt)
+{
+	const auto& air = set->Air();
+	if (!air)
+		return;
+
+	if (!grounded)
+	{
+		airTime += dt;
+		airborne = airTime >= air->fallDelay;
+		return;
+	}
+
+	if (airborne)
+	{
+		//Touching the ground: out of the fall, into the landing clip or straight to idle.
+		//Whatever was requested during this frame gives way.
+		airborne = false;
+		queued = (landIndex && airTime >= air->landMinAirTime) ? *landIndex : NextIdle();
+		immediate = true;
+	}
+	airTime = 0.f;
 }
 
 bool AnimationStateMachine::Chance(float probability)

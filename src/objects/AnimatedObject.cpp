@@ -86,6 +86,9 @@ void AnimatedObject::Update(float dt)
 	if (controller)
 		controller->Update(*this, dt);
 
+	if (locomotion.HasMotor())
+		machine.SetGrounded(locomotion.Grounded(), dt); //after the controller: a landing gives way to nothing
+
 	if (machine.Update(dt))
 		animator.Play(machine.CurrentClip().animation);
 

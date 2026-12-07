@@ -99,6 +99,8 @@ Scene::Scene(
 	auto atk = std::make_shared<const Animation>(Animation::Load("assets/models/test/mutant/Attacking.dae"));
 	auto walkR = std::make_shared<const Animation>(Animation::Load("assets/models/test/mutant/WalkingR.dae"));
 	auto walkL = std::make_shared<const Animation>(Animation::Load("assets/models/test/mutant/WalkingL.dae"));
+	auto fall = std::make_shared<const Animation>(Animation::Load("assets/models/test/mutant/Falling.dae"));
+	auto land = std::make_shared<const Animation>(Animation::Load("assets/models/test/mutant/Landing.dae"));
 	auto clips = std::make_shared<AnimationSet>();
 	clips->AddIdle("Idle", stand);
 	clips->Add("Forward", run, { .moveSpeed = 3.f, .direction = ClipSettings::Direction::Forward });
@@ -108,6 +110,9 @@ Scene::Scene(
 	clips->Add("Attack", atk, { .turnSpeed = -10.f, .cycles = 1.f, .uninterruptible = true, .blocksLook = true, .blocksMovement = true });
 	clips->Add("TurnLeft", walkL);
 	clips->Add("TurnRight", walkR);
+	clips->Add("Fall", fall);
+	clips->Add("Land", land, { .uninterruptible = true, .blocksMovement = true });
+	clips->SetAirClips({ .fall = "Fall", .land = "Land" });
 
 	const auto model = models.Load("test/mutant/mutant.dae");
 

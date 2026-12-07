@@ -39,6 +39,9 @@ class AnimationStateMachine
 		//started (the owner must play it from the beginning), or nullopt if the current clip simply goes on.
 		std::optional<std::size_t> Update(float dt);
 
+		//Tells the machine whether the object stands on the ground. Forces falling clip on fall and landig if on the ground
+		void SetGrounded(bool grounded, float dt);
+
 		std::size_t CurrentIndex() const { return current; }
 		const AnimationSet::Clip& CurrentClip() const { return set->At(current); }
 		const ClipSettings& CurrentSettings() const { return CurrentClip().settings; }
@@ -47,7 +50,7 @@ class AnimationStateMachine
 		const AnimationSet& Clips() const { return *set; }
 
 	private:
-		std::size_t Start(std::size_t index);
+		std::size_t Start(std::size_t index, float elapsed = 0.f);
 		std::size_t NextIdle();
 		bool Chance(float probability);
 
@@ -62,6 +65,10 @@ class AnimationStateMachine
 		std::optional<std::size_t> queued;
 		bool immediate = false; //the queued clip starts on the next Update instead of waiting
 		bool sustained = false; //the current clip was requested again since the last Update
+
+		std::optional<std::size_t> fallIndex, landIndex;
+		float airTime = 0.f; //seconds since the object left the ground
+		bool airborne = false; //the fall clip is imposed
 
 		std::set<std::string, std::less<>> reportedUnknown; //each unknown name is reported once
 };
