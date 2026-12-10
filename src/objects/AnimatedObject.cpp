@@ -89,18 +89,26 @@ void AnimatedObject::Update(float dt)
 	if (locomotion.HasMotor())
 		machine.SetGrounded(locomotion.Grounded(), dt); //after the controller: a landing gives way to nothing
 
+	bool clipChanged = false;
 	if (machine.Update(dt))
+	{
 		animator.Play(machine.CurrentClip().animation);
+		clipChanged = true; //the pose may jump: the hitboxes must not turn that into a velocity
+	}
 
 	const ClipSettings& settings = machine.CurrentSettings();
 	locomotion.Update(ClipMotion(settings, dt), settings.turnSpeed * dt, dt);
 	animator.Update(dt);
+
+	if (hitboxes)
+		hitboxes->Update(animator.FinalMatrices(), ModelMatrix(), std::exchange(hitboxesJumped, false) || clipChanged);
 }
 
 void AnimatedObject::Teleport(const glm::vec3& position, const glm::quat& rotation)
 {
 	SceneObject::Teleport(position, rotation);
 	locomotion.Reset();
+	hitboxesJumped = true;
 }
 
 void AnimatedObject::SetController(std::unique_ptr<IController> newController)
@@ -113,4 +121,12 @@ void AnimatedObject::SetController(std::unique_ptr<IController> newController)
 void AnimatedObject::UploadPose(const ShaderProgram& shader) const
 {
 	animator.Upload(shader);
+}
+
+void AnimatedObject::EnableHitboxes(PhysicsWorld& world, const Hitboxes::Config& config)
+{
+	const Visual& visual = GetVisual();
+	hitboxes = std::make_unique<Hitboxes>(
+		*this, world, *visual.model, visual.scale.y, config,
+		animator.FinalMatrices(), ModelMatrix());
 }

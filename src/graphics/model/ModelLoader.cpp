@@ -195,6 +195,22 @@ namespace
 				if (total[i] > 0.f)
 					skinnedBounds.Extend(sum[i] / total[i]);
 		}
+
+		//Parents and joint positions of the bones, from the file's own hierarchy in the bind pose.
+		//Must run after ProcessNode (the bones are known) and before the bones are moved out.
+		void AssignBoneHierarchy(const aiNode* node, int parentBone)
+		{
+			int current = parentBone;
+			const auto it = bones.find(node->mName.C_Str());
+			if (it != bones.end())
+			{
+				it->second.parent = parentBone;
+				it->second.bindPosition = glm::vec3(nodeGlobals.at(node->mName.C_Str())[3]);
+				current = it->second.id;
+			}
+			for (unsigned i = 0; i < node->mNumChildren; ++i)
+				AssignBoneHierarchy(node->mChildren[i], current);
+		}
 	};
 }
 
@@ -222,8 +238,12 @@ Model LoadModel(const fs::path& path, TextureLibrary& textures)
 
 	if (skinned)
 		loader.CollectNodeGlobals(scene->mRootNode, glm::mat4(1.f));
-
+	
 	loader.ProcessNode(scene->mRootNode, scene);
+
+	if (skinned)
+		loader.AssignBoneHierarchy(scene->mRootNode, -1);
+
 	result.SetBones(std::move(loader.bones));
 	result.SetBindPose(std::move(loader.bindPose));
 

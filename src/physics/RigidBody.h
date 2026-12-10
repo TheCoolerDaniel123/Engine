@@ -10,6 +10,7 @@
 #include <glm/gtc/quaternion.hpp>
 
 #include "physics/CollisionShape.h"
+#include "physics/RayHit.h"
 
 class PhysicsWorld;
 
@@ -40,13 +41,6 @@ class RigidBody
 			float fraction = 1.f; //0..1: how far along the motion the shape got before touching something
 			glm::vec3 normal{ 0.f }; //of the contact, in world space; its sign is not guaranteed
 			glm::vec3 point{ 0.f }; //where it touches, in world space
-		};
-
-		struct RayHit
-		{
-			float fraction = 1.f; //0..1 along the ray
-			glm::vec3 point{ 0.f };
-			glm::vec3 normal{ 0.f }; //of the surface, in world space; its sign is not guaranteed
 		};
 
 		//Throws std::invalid_argument: no shape, Dynamic with mass <= 0, or Dynamic with a concave shape.

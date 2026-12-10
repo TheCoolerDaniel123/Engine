@@ -71,4 +71,5 @@ class Scene
 		Skybox skybox;
 
 		void ToggleFollow(const InputHandler& input); //test
+		void Pick();
 };

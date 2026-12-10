@@ -21,3 +21,16 @@ void PhysicsWorld::SetGravity(const glm::vec3& gravity)
 {
 	world->setGravity(ToBt(gravity));
 }
+
+std::optional<RayHit> PhysicsWorld::RayCast(const glm::vec3& from, const glm::vec3& to, int mask) const
+{
+	btCollisionWorld::ClosestRayResultCallback callback(ToBt(from), ToBt(to));
+	callback.m_collisionFilterGroup = CollisionGroup::Query;
+	callback.m_collisionFilterMask = mask;
+	world->rayTest(ToBt(from), ToBt(to), callback);
+
+	if (!callback.hasHit())
+		return std::nullopt;
+	return RayHit{ callback.m_closestHitFraction, ToGlm(callback.m_hitPointWorld), ToGlm(callback.m_hitNormalWorld),
+		callback.m_collisionObject };
+}

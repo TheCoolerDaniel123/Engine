@@ -1,10 +1,14 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 
 #include <btBulletDynamicsCommon.h>
 
 #include <glm/vec3.hpp>
+
+#include "RayHit.h"
+#include "CollisionGroups.h"
 
 //Owns the Bullet world. Declare it in Scene before everything that holds RigidBody objects.
 class PhysicsWorld
@@ -20,6 +24,11 @@ class PhysicsWorld
 		void Step(float dt);
 
 		void SetGravity(const glm::vec3& gravity);
+
+		//The nearest hit along the segment. `mask` picks the groups that count; the ray belongs to CollisionGroup::Query
+		std::optional<RayHit> RayCast(
+			const glm::vec3& from, const glm::vec3& to,
+			int mask = btBroadphaseProxy::AllFilter) const;
 
 		btDiscreteDynamicsWorld& Native() { return *world; }
 

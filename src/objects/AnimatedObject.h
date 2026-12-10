@@ -10,6 +10,7 @@
 #include "animation/Animator.h"
 #include "objects/SceneObject.h"
 #include "objects/Locomotion.h"
+#include "objects/Hitboxes.h"
 #include "controllers/IController.h"
 
 //A SceneObject whose model is skinned and played by an Animator.
@@ -45,6 +46,9 @@ class AnimatedObject : public SceneObject
 
 		void Teleport(const glm::vec3& position, const glm::quat& rotation) override;
 
+		//Adds bone hitboxes that follow the animation. The model must be drawn with a uniform scale;
+		void EnableHitboxes(PhysicsWorld& world, const Hitboxes::Config& config = {});
+
 	protected:
 		//Uploads has_skin = true and the bone matrices, in the main pass and in the shadow passes
 		void UploadPose(const ShaderProgram& shader) const override;
@@ -56,4 +60,7 @@ class AnimatedObject : public SceneObject
 		std::unique_ptr<IController> controller;
 
 		Locomotion locomotion;
+
+		std::unique_ptr<Hitboxes> hitboxes;
+		bool hitboxesJumped = false; //the pose was teleported since the last Update
 };

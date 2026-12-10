@@ -165,12 +165,12 @@ std::optional<RigidBody::SweepHit> RigidBody::Sweep(
 	return nearest;
 }
 
-std::optional<RigidBody::RayHit> RigidBody::RayCast(const glm::vec3& from, const glm::vec3& to, int mask) const
+std::optional<RayHit> RigidBody::RayCast(const glm::vec3& from, const glm::vec3& to, int mask) const
 {
 	RayCallback callback(ToBt(from), ToBt(to), body.get(), mask);
 	world->Native().rayTest(ToBt(from), ToBt(to), callback);
 
 	if (!callback.hasHit())
 		return std::nullopt;
-	return RayHit{ callback.m_closestHitFraction, ToGlm(callback.m_hitPointWorld), ToGlm(callback.m_hitNormalWorld) };
+	return RayHit{ callback.m_closestHitFraction, ToGlm(callback.m_hitPointWorld), ToGlm(callback.m_hitNormalWorld), callback.m_collisionObject };
 }

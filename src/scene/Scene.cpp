@@ -124,16 +124,20 @@ Scene::Scene(
 	const CapsuleFit probe = FitCapsule(model->Bounds(), visual.rotation, visual.scale);
 	const CapsuleFit fit = FitCapsule(model->Bounds(), visual.rotation, visual.scale, kRadiusRatio * probe.height);
 	visual.offset = fit.visualOffset;
-	//visual.offset = glm::vec3(0.f);
 
 	auto object = std::make_unique<AnimatedObject>(physics,
 		SceneObject::Desc{
 			.position = { 4.f, fit.height, -4.f },
 			.rotation = glm::angleAxis(glm::radians(90.f), glm::vec3(0.f, 1.f, 0.f)),
-			.body = RigidBody::Desc{.shape = fit.shape, .type = BodyType::Kinematic },
+			.body = RigidBody::Desc{
+				.shape = fit.shape,
+				.type = BodyType::Kinematic,
+				.group = CollisionGroup::Character,
+				.mask = btBroadphaseProxy::DefaultFilter },
 			.visual = std::move(visual) },
 		std::move(clips));
 	object->SetMotor({ .stepHeight = 0.2f * fit.height });
+	object->EnableHitboxes(physics, { .radiusRatio = 0.4f });
 
 	mutant = object.get();
 	objects.push_back(std::move(object));
@@ -228,6 +232,7 @@ void Scene::Update(float dt, const InputHandler& input)
 
 	if (input.KeyPressed(GLFW_KEY_C)) ToggleFollow(input);
 	if (input.KeyPressed(GLFW_KEY_R)) testBox->Teleport(kBoxStart, kBoxStartRotation);
+	if (input.MousePressed(GLFW_MOUSE_BUTTON_LEFT) && input.CursorCaptured()) Pick();
 
 	for (const auto& o : objects) o->Update(dt);
 	physics.Step(dt);
@@ -338,4 +343,20 @@ void Scene::ToggleFollow(const InputHandler& input)
 	mutant->SetController(std::make_unique<InputController>(input, ObjectControls()));
 	followCamera.SetOrientation(mutant->HeadingDegrees(), -15.f); //look along the heading, slightly down
 	activeCamera = &followCamera;
+}
+
+void Scene::Pick()
+{
+	//The movement colliders of characters are skipped: their hitboxes are what a ray is meant to find.
+	constexpr int mask = btBroadphaseProxy::AllFilter & ~CollisionGroup::Character;
+
+	const glm::vec3 from = activeCamera->Position();
+	const auto hit = physics.RayCast(from, from + activeCamera->Front() * 100.f, mask);
+	if (!hit)
+		return;
+
+	if (const Hitboxes::Info* info = Hitboxes::FromBody(hit->body))
+		Log::Message(std::format("hit bone '{}'", info->bone), Log::LOG_DEBUG);
+	else if (SceneObject::FromBody(hit->body))
+		Log::Message(std::format("hit an object, {:.1f} units away", hit->fraction * 100.f), Log::LOG_DEBUG);
 }
