@@ -3,12 +3,12 @@
 #include "includes/settings.glsl"
 #include "includes/vertex_layout.glsl"
 #include "includes/anim_bone_calc.glsl"
-
+#include "includes/tbn_calc.glsl"
 
 uniform mat4 projection;
 uniform mat4 view;
 uniform mat4 model;
-
+uniform mat3 normalMatrix; //transpose(inverse(mat3(model))), computed on the CPU once per object
 uniform mat4 d_lightSpaceMatrix;
 
 out VS_OUT {
@@ -19,38 +19,35 @@ out VS_OUT {
     vec4 FragPosLightSpace;
 } vs_out;
 
-
 void main()
 {
+    vec4 pos = vec4(aPos, 1.0);
     vec3 norm = aNormal;
-    vec4 pos = vec4(aPos, 1.0f);
+    vec3 tangent = aTangent;
+    vec3 bitangent = aBitangent;
 
-    if(has_skin)
+    if (has_skin)
     {
-	    bool calc_norm = has_lighting ? CALC_ALL : CALC_POS;
-	    BoneMatricesRes res = CalcBoneMatrices(calc_norm);
-        norm = res.totalNormal;
+        BoneMatricesRes res = CalcBoneMatrices(has_lighting, has_lighting && has_norm);
         pos = res.totalPosition;
+        norm = res.totalNormal;
+        tangent = res.totalTangent;
+        bitangent = res.totalBitangent;
     }
-    
+
     vs_out.TexCoords = aTexCoords;
 
-    if(has_lighting)
+    if (has_lighting)
     {
-	    vs_out.FragPos = vec3(model * pos);
-        vs_out.Normal = mat3(transpose(inverse(model))) * norm;
+        vs_out.FragPos = vec3(model * pos);
+        vs_out.Normal = normalize(normalMatrix * norm);
+
+        if (has_norm)
+            vs_out.TBN = CalcTBN(vs_out.Normal, tangent, bitangent, mat3(model));
     }
-    
-    if(has_norm)
-    {
-	    vec3 T = normalize(vec3(model * vec4(aTangent, 0.0f)));
-    	vec3 B = normalize(vec3(model * vec4(aBitangent, 0.0f)));
-    	vec3 N = normalize(vec3(model * vec4(norm, 0.0f)));
-    	vs_out.TBN = mat3(T, B, N);
-    } 
-    
-    if(has_shadow)
-	    vs_out.FragPosLightSpace = d_lightSpaceMatrix * model * pos;
+
+    if (has_shadow)
+        vs_out.FragPosLightSpace = d_lightSpaceMatrix * model * pos;
 
     gl_Position = projection * view * model * pos;
-}  
+}

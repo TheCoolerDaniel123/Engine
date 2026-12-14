@@ -6,10 +6,10 @@
 
 #include "physics/CollideAndSlide.h"
 #include "physics/RigidBody.h"
+#include "physics/SkinWidth.h"
 
 namespace
 {
-	constexpr float kSkin = 0.02f; //the gap kept between the body and the ground or a ceiling
 	constexpr float kMinDistance = 1e-5f;
 
 	constexpr float kProbeInward = 0.02f; //how far inside the surface the ray starts
@@ -23,7 +23,7 @@ namespace
 		const auto hit = body.Sweep(position, rotation, glm::vec3(0.f, distance, 0.f));
 		if (!hit)
 			return distance;
-		return std::max(0.f, hit->fraction * distance - kSkin);
+		return std::max(0.f, hit->fraction * distance - kSkinWidth);
 	}
 
 	struct Landing
@@ -34,14 +34,14 @@ namespace
 
 	Landing MoveDown(const RigidBody& body, const glm::vec3& position, const glm::quat& rotation, float distance)
 	{
-		const glm::vec3 start = position + glm::vec3(0.f, kSkin, 0.f);
-		const float length = distance + kSkin;
+		const glm::vec3 start = position + glm::vec3(0.f, kSkinWidth, 0.f);
+		const float length = distance + kSkinWidth;
 
 		const auto hit = body.Sweep(start, rotation, glm::vec3(0.f, -length, 0.f));
 		if (!hit)
 			return { position.y - distance, std::nullopt };
 
-		const float travelled = std::max(0.f, hit->fraction * length - kSkin);
+		const float travelled = std::max(0.f, hit->fraction * length - kSkinWidth);
 		return { start.y - travelled, hit };
 	}
 

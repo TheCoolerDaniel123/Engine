@@ -49,6 +49,8 @@ class AnimatedObject : public SceneObject
 		//Adds bone hitboxes that follow the animation. The model must be drawn with a uniform scale;
 		void EnableHitboxes(PhysicsWorld& world, const Hitboxes::Config& config = {});
 
+		void SetIdleOrder(AnimationStateMachine::IdleOrder order) { machine.SetIdleOrder(order); }
+
 	protected:
 		//Uploads has_skin = true and the bone matrices, in the main pass and in the shadow passes
 		void UploadPose(const ShaderProgram& shader) const override;

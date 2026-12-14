@@ -1,6 +1,7 @@
 #include "Application.h"
 #include "graphics/lighting/ShadowLimits.h"
 #include "core/Log.h"
+#include "demo/DemoScene.h"
 
 #include "debug_overlay/DebugOptions.h"
 #include "debug_overlay/DebugDraw.h"
@@ -36,8 +37,7 @@ Application::Application(const Config& cfg):
 	defines.emplace_back("MAX_BONES", std::to_string(kMaxBones));
 	shaders.SetDefines(defines);
 
-	//shaders.Load("model", { "model/model.vert", "model/model.frag" });
-	shaders.Load("model", { "model/model_alt.vert", "model/model.frag" });
+	shaders.Load("model", { "model/model.vert", "model/model.frag" });
 	shaders.Load("skybox", { "skybox/skybox.vert", "skybox/skybox.frag" });
 	shaders.Load("shadow_dir", {
 		"shadow_mapping/direct_mapping.vert",
@@ -82,7 +82,7 @@ Application::Application(const Config& cfg):
 
 	int  w = window.FramebufferWidth(), h = window.FramebufferHeight();
 	glViewport(0, 0, w, h);
-	scene = std::make_unique<Scene>(shaders, textures, models, shadowLimits, w, h);
+	scene = std::make_unique<DemoScene>(shaders, textures, models, shadowLimits, w, h);
 	input.SetCursorCaptured(true);
 
 	std::string_view gl = GlString(GL_VERSION);
@@ -123,6 +123,7 @@ void Application::ProcessInput()
 {
 	if (input.KeyPressed(GLFW_KEY_ESCAPE)) glfwSetWindowShouldClose(window.Handle(), GLFW_TRUE);
 	if (input.KeyPressed(GLFW_KEY_TAB)) input.ToggleCursorCaptured();
+	if (input.KeyPressed(GLFW_KEY_SPACE)) clock.SetPaused(!clock.IsPaused());
 
 	//---debug---
 	if (input.KeyPressed(GLFW_KEY_F1)) debugOptions.normals = !debugOptions.normals;

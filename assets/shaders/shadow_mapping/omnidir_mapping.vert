@@ -12,7 +12,7 @@ void main()
      
     if(has_skin)
     {
-	    BoneMatricesRes res = CalcBoneMatrices(CALC_POS);
+	    BoneMatricesRes res = CalcBoneMatrices(false, false);
 	    pos = res.totalPosition;
     }
 
